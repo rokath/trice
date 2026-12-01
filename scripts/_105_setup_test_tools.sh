@@ -7,8 +7,8 @@
 TRICE_TOOL_BIN_DIR="$(pwd)/temp/tools/bin"
 export PATH="$TRICE_TOOL_BIN_DIR:$PATH"
 
-# Keep tool requirements in one tracked data file. Go follows stable releases;
-# the other tools retain exact versions shared by standalone checks and suites.
+# Go follows stable releases. The remaining pins come from this file and, for
+# npm tools, from scripts/testcheck/package.json.
 # shellcheck source=./test-tools.env
 if [ -f "./scripts/test-tools.env" ]; then
   source "./scripts/test-tools.env"
@@ -197,6 +197,8 @@ print_pinned_test_tools() {
   printf '  GCC/G++ %s; Clang/Clang++/clangd %s; ARM GCC %s\n' "$gcc_version" "$clang_version" "$TRICE_ARM_GCC_VERSION"
   printf '  clang-format %s; Cppcheck %s; shfmt %s; ShellCheck %s\n' "$TRICE_TOOL_CLANG_FORMAT_VERSION" "$TRICE_TOOL_CPPCHECK_VERSION" "$TRICE_TOOL_SHFMT_VERSION" "$TRICE_TOOL_SHELLCHECK_VERSION"
   printf '  GoReleaser %s; actionlint %s; jq %s\n' "$TRICE_TOOL_GORELEASER_VERSION" "$TRICE_TOOL_ACTIONLINT_VERSION" "$TRICE_TOOL_JQ_VERSION"
+  local TRICE_TOOL_MARKDOWNLINT_VERSION='from package.json' TRICE_TOOL_MD_TO_PDF_VERSION='from package.json' TRICE_TOOL_PUPPETEER_VERSION='from package.json'
+  if command -v node >/dev/null 2>&1; then trice_read_npm_pins || return 2; fi
   printf '  markdownlint %s; mdtoc %s; stitchmd %s\n' "$TRICE_TOOL_MARKDOWNLINT_VERSION" "$TRICE_TOOL_MDTOC_VERSION" "$TRICE_TOOL_STITCHMD_VERSION"
   printf '  PDF/link checks: md-to-pdf %s; Puppeteer %s; lychee %s\n' "$TRICE_TOOL_MD_TO_PDF_VERSION" "$TRICE_TOOL_PUPPETEER_VERSION" "$TRICE_TOOL_LYCHEE_VERSION"
   case "$(uname -s)" in

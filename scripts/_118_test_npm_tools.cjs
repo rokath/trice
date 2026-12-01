@@ -6,6 +6,22 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 const { execFileSync } = require('node:child_process');
 
+// Keep the TSV order shared by the shell plan and the installed-graph probe.
+const toolNames = ['markdownlint-cli', 'md-to-pdf', 'puppeteer'];
+
+// Read the exact version requirements maintained by npm and Dependabot.
+function manifestPins() {
+  const file = 'scripts/testcheck/package.json';
+  const { dependencies } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return toolNames.map(name => {
+    const version = dependencies?.[name];
+    if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?$/.test(version)) {
+      throw new Error(`${file} must pin ${name} to an exact version (found ${JSON.stringify(version) ?? 'missing'})`);
+    }
+    return version;
+  });
+}
+
 // packageAt retains the original installation path so npm launchers and nested
 // dependencies can keep resolving their adjacent resources.
 function packageAt(root, name, version) {
@@ -18,9 +34,9 @@ function packageAt(root, name, version) {
   } catch { return null; }
 }
 
-// rendererWorks checks the Puppeteer actually resolved by the renderer rather
-// than an unrelated top-level package with the right display version.
-function rendererWorks(renderer, version) {
+// Report why the renderer cannot be reused, including the version of the
+// Puppeteer dependency it resolves even when npm installed it in a nested tree.
+function rendererProblem(renderer, version) {
   try {
     // The reference-manual helper needs this parser/highlighter API. Loading
     // it catches incomplete dependency trees without rendering or downloading.
@@ -31,12 +47,16 @@ function rendererWorks(renderer, version) {
       const file = path.join(directory, 'package.json');
       if (fs.existsSync(file)) {
         const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-        if (pkg.name === 'puppeteer') return pkg.version === version;
+        if (pkg.name === 'puppeteer') {
+          return pkg.version === version ? '' : `resolves Puppeteer ${pkg.version}, expected ${version}`;
+        }
       }
       directory = path.dirname(directory);
     }
-  } catch { /* An incomplete installation is reported as needing setup. */ }
-  return false;
+  } catch (error) {
+    return `renderer dependency check failed: ${error.code || error.message.split('\n')[0]}`;
+  }
+  return 'cannot locate the renderer dependency Puppeteer';
 }
 
 // The renderer may own a nested Puppeteer package. Return that dependency's
@@ -59,7 +79,7 @@ function puppeteerRoot(root) {
 // in CI, where transitive versions must follow the checked-in lockfile.
 function inspect(roots, versions, output = process.stdout, inventoryFile) {
   const systemRoot = roots[0];
-  const names = ['markdownlint-cli', 'md-to-pdf', 'puppeteer'];
+  let rendererIssue = '';
   // Only completed subset caches from this exact lockfile are eligible locally.
   const cache = roots[1];
   if (cache && (!process.env.CI || process.env.CI === 'false') && fs.existsSync(cache)) {
@@ -76,11 +96,17 @@ function inspect(roots, versions, output = process.stdout, inventoryFile) {
     if (index !== 1 || !root) return true;
     try { return fs.readFileSync(path.join(root, '.ready'), 'utf8').trim() === path.basename(root); } catch { return false; }
   });
-  const selected = names.map((name, index) => {
+  const selected = toolNames.map((name, index) => {
     for (const root of roots.filter(Boolean)) {
       const candidate = packageAt(root, name, versions[index]);
       if (!candidate) continue;
-      if (name === 'md-to-pdf' && !rendererWorks(candidate, versions[2])) continue;
+      if (name === 'md-to-pdf') {
+        const problem = rendererProblem(candidate, versions[2]);
+        if (problem) {
+          rendererIssue ||= problem;
+          continue;
+        }
+      }
       if (name === 'markdownlint-cli') {
         try {
           const bin = typeof candidate.pkg.bin === 'string' ? candidate.pkg.bin : Object.values(candidate.pkg.bin || {})[0];
@@ -98,14 +124,15 @@ function inspect(roots, versions, output = process.stdout, inventoryFile) {
     const directory = puppeteerRoot(selected[1].root);
     selected[2] = { root: path.dirname(path.dirname(directory)), directory };
   }
-  for (let index = 0; index < names.length; index++) {
+  for (let index = 0; index < toolNames.length; index++) {
     const candidate = selected[index];
     let found = 'missing';
     for (const root of roots.filter(Boolean)) {
-      try { found = JSON.parse(fs.readFileSync(path.join(root, 'node_modules', names[index], 'package.json'), 'utf8')).version; break; } catch { /* Try the next installation. */ }
+      try { found = JSON.parse(fs.readFileSync(path.join(root, 'node_modules', toolNames[index], 'package.json'), 'utf8')).version; break; } catch { /* Try the next installation. */ }
     }
     if (!candidate && found === versions[index]) found += ' (incomplete dependency graph)';
-    output.write([names[index], versions[index], found, candidate ? 'reuse' : 'install', candidate?.root || '-'].join('\t') + '\n');
+    if (!candidate && toolNames[index] === 'md-to-pdf' && rendererIssue) found += ` (${rendererIssue.replace(/[\t\r\n]/g, ' ')})`;
+    output.write([toolNames[index], versions[index], found, candidate ? 'reuse' : 'install', candidate?.root || '-'].join('\t') + '\n');
   }
   // Inventory is independent of selection: show the host and cache even when
   // only one supplies a complete usable graph. This sidecar never installs.
@@ -119,7 +146,7 @@ function inspect(roots, versions, output = process.stdout, inventoryFile) {
       }
       catch { return '--'; }
     };
-    const lines = names.map((name, index) => {
+    const lines = toolNames.map((name, index) => {
       const cached = [...new Set(roots.filter(root => root && root !== systemRoot).map(root => presentVersion(root, name)).filter(version => version !== '--'))];
       cached.sort((a, b) => Number(b === versions[index]) - Number(a === versions[index]));
       return [name, systemRoot ? presentVersion(systemRoot, name) : '--', cached[0] || '--'].join('\t');
@@ -180,7 +207,8 @@ function writeSubset(source, destination, names) {
 async function main() {
   try {
     const [operation, ...args] = process.argv.slice(2);
-    if (operation === 'inspect' && (args.length === 5 || args.length === 6)) inspect(args.slice(0, 2), args.slice(2, 5), process.stdout, args[5]);
+    if (operation === 'pins' && args.length === 0) console.log(manifestPins().join('\t'));
+    else if (operation === 'inspect' && (args.length === 5 || args.length === 6)) inspect(args.slice(0, 2), args.slice(2, 5), process.stdout, args[5]);
     else if (operation === 'lock' && args.length >= 3) writeSubset(args[0], args[1], args.slice(2));
     else if (operation === 'cli' && args.length === 2) {
       const directory = path.join(args[0], 'node_modules', args[1]);
@@ -200,7 +228,7 @@ async function main() {
       if (!version.split(/\s+/).includes(requiredVersion)) throw new Error(`browser must match Puppeteer revision ${requiredVersion}`);
       console.log(executable);
     }
-    else throw new Error('usage: npm-tools inspect installed-root cache-root markdownlint md-to-pdf puppeteer | lock source destination names...');
+    else throw new Error('usage: npm-tools pins | inspect installed-root cache-root markdownlint md-to-pdf puppeteer | lock source destination names...');
   } catch (error) {
     console.error(`INCOMPLETE: ${error.message}`);
     process.exitCode = 2;
@@ -209,4 +237,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { inspect, subsetLock, rendererWorks };
+module.exports = { inspect, subsetLock };
