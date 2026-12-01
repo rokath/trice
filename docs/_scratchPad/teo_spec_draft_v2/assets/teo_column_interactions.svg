@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1325" viewBox="0 0 1500 1325" role="img" aria-labelledby="title desc">
+<title id="title">Column order, width and restoration</title><desc id="desc">Dragging the center of a header reorders columns; dragging its edge resizes only that column. Width zero hides a component. Restoring validates the last committed positive width against the current bounds and uses the current default if invalid, without clamping the remembered width.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#708298"/></marker><marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2467b7"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1325" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="62" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" xml:space="preserve">Column order, width and restoration</text>
+<text x="52" y="100" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">Separate gesture targets keep reordering and resizing predictable.</text>
+<rect x="52" y="145" width="444" height="225" rx="14" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="74" y="184" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" xml:space="preserve">DRAG HEADER</text>
+<text x="74" y="337" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Change the column order.</text>
+<rect x="528" y="145" width="444" height="225" rx="14" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="550" y="184" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" xml:space="preserve">DRAG EDGE</text>
+<text x="550" y="337" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Change this column’s width.</text>
+<rect x="1004" y="145" width="444" height="225" rx="14" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1026" y="184" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" xml:space="preserve">WIDTH ZERO</text>
+<text x="1026" y="337" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Hide; recover through Settings.</text>
+<rect x="78" y="218" width="392" height="66" rx="5" fill="#eff4f9" stroke="#ccd6e3" stroke-width="1.5"/>
+<line x1="199" y1="218" x2="199" y2="284" stroke="#ccd6e3" stroke-width="1.5"/>
+<line x1="342" y1="218" x2="342" y2="284" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="139" y="260" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">file</text>
+<text x="270" y="260" fill="#2467b7" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="700" text-anchor="middle" xml:space="preserve">msg</text>
+<text x="405" y="260" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">id</text>
+<path d="M 226 299 L 315 299" fill="none" stroke="#2467b7" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<path d="M 314 299 L 225 299" fill="none" stroke="#2467b7" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<rect x="554" y="218" width="392" height="66" rx="5" fill="#eff4f9" stroke="#ccd6e3" stroke-width="1.5"/>
+<line x1="816" y1="215" x2="816" y2="288" stroke="#2467b7" stroke-width="4"/>
+<text x="681" y="260" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">msg</text>
+<text x="883" y="260" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">tag</text>
+<path d="M 776 299 L 856 299" fill="none" stroke="#2467b7" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<path d="M 855 299 L 775 299" fill="none" stroke="#2467b7" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<rect x="1030" y="218" width="392" height="66" rx="5" fill="#eff4f9" stroke="#ccd6e3" stroke-width="1.5"/>
+<line x1="1159" y1="218" x2="1159" y2="284" stroke="#2467b7" stroke-width="3"/>
+<text x="1093" y="260" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">id</text>
+<text x="1290" y="260" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">msg</text>
+<text x="1160" y="306" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" xml:space="preserve">hidden component</text>
+<rect x="52" y="423" width="1396" height="91" rx="14" fill="#edf3fb" stroke="#a9c2df" stroke-width="1.5"/>
+<text x="81" y="459" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" xml:space="preserve">WHEN SHOWING A HIDDEN COMPONENT</text>
+<text x="81" y="491" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" xml:space="preserve">Recompute min, max and an in-range default for the current log viewport.</text>
+<path d="M 750 514 L 750 560" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<polygon points="750,568 1140,675 750,782 360,675" fill="#ffffff" stroke="#8ca8ca" stroke-width="2"/>
+<text x="750" y="660" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">Last committed positive width</text>
+<text x="750" y="695" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">is finite and within [min, max]?</text>
+<path d="M 360 675 L 285 675 L 285 838" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<text x="260" y="741" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" xml:space="preserve">YES</text>
+<path d="M 1140 675 L 1215 675 L 1215 838" fill="none" stroke="#708298" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1240" y="741" fill="#9c6414" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" xml:space="preserve">NO</text>
+<rect x="52" y="846" width="570" height="96" rx="12" fill="#e7f5f0" stroke="#a1cec6" stroke-width="1.5"/>
+<text x="337" y="886" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">Restore the remembered width</text>
+<text x="337" y="918" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">Use that exact valid value.</text>
+<rect x="878" y="846" width="570" height="96" rx="12" fill="#fff3d8" stroke="#e2c58b" stroke-width="1.5"/>
+<text x="1163" y="886" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">Use the current default width</text>
+<text x="1163" y="918" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="middle" xml:space="preserve">Do not clamp the saved width.</text>
+<path d="M 337 942 L 337 980 L 626 980 L 626 1010" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<path d="M 1163 942 L 1163 980 L 874 980 L 874 1010" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<rect x="450" y="1018" width="600" height="84" rx="12" fill="#edf3fb" stroke="#a9c2df" stroke-width="1.5"/>
+<text x="750" y="1052" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" xml:space="preserve">Show the component</text>
+<text x="750" y="1083" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" xml:space="preserve">Keep the current column order.</text>
+<rect x="52" y="1140" width="675" height="112" rx="12" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="77" y="1175" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" xml:space="preserve">VALID MEMORY</text>
+<text x="77" y="1219" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="400" text-anchor="start" xml:space="preserve">min 40 · max 300 · last 180  →  180</text>
+<rect x="773" y="1140" width="675" height="112" rx="12" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="798" y="1175" fill="#9c6414" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" xml:space="preserve">OUT-OF-RANGE MEMORY</text>
+<text x="798" y="1207" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">max 300 · default 160 · last 420</text>
+<text x="798" y="1237" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="400" text-anchor="start" xml:space="preserve">Restore 160, not 300.</text>
+<text x="52" y="1296" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Remember positive widths when a resize is committed. Mouse-move previews do not overwrite that memory.</text>
+</svg>
