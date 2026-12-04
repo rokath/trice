@@ -535,22 +535,36 @@ trice_find_node() {
   return 1
 }
 
+# Read the fixed-order TSV emitted by the npm helper. The caller chooses Node
+# so planning can read the manifest before changing PATH.
+trice_read_npm_pins() {
+  local pins
+  pins="$("${1:-node}" scripts/_118_test_npm_tools.cjs pins)" || return 2
+  IFS=$'\t' read -r TRICE_TOOL_MARKDOWNLINT_VERSION TRICE_TOOL_MD_TO_PDF_VERSION TRICE_TOOL_PUPPETEER_VERSION <<<"$pins"
+  [ -n "$TRICE_TOOL_MARKDOWNLINT_VERSION" ] && [ -n "$TRICE_TOOL_MD_TO_PDF_VERSION" ] && [ -n "$TRICE_TOOL_PUPPETEER_VERSION" ]
+}
+
 # Npm probes use Bash to launch npm (including Windows .cmd shims), and Node
 # only to inspect module graphs. No npm package or browser is downloaded here.
 trice_plan_npm() {
   # Discovery and installation must use the same browser cache in every process.
   export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR:-$(pwd)/temp/tools/puppeteer}"
-  local global_root='' cache_root name version found action selected fallback='' renderer_root='' probe_node
-  TRICE_PLAN_NPM_LOCK="$(git hash-object --no-filters scripts/testcheck/package-lock.json)" || return 2
-  cache_root="$(pwd)/temp/tools/npm/$TRICE_NODE_VERSION/$TRICE_PLAN_NPM_LOCK"
+  local global_root='' cache_root name version found action selected fallback='' renderer_root='' probe_node inputs
+  inputs="$(git hash-object --no-filters scripts/testcheck/package.json scripts/testcheck/package-lock.json)" || return 2
+  printf '%s\n' "$inputs" >"$TRICE_PLAN_FILE.npm-inputs" || return 2
+  cache_root="$(pwd)/temp/tools/npm/$TRICE_NODE_VERSION/${inputs##*$'\n'}"
   if [ -z "${CI:-}" ] || [ "${CI:-}" = false ]; then
     global_root="$(npm root -g 2>/dev/null || true)"
     global_root="${global_root%$'\r'}"
     [ -z "$global_root" ] || global_root="$(dirname "$(trice_tool_path "$global_root")")"
   fi
   probe_node="${TRICE_PLAN_NODE:-$(command -v node || true)}"
-  if [ -z "$probe_node" ] || ! "$probe_node" scripts/_118_test_npm_tools.cjs inspect "$global_root" "$cache_root" "$TRICE_TOOL_MARKDOWNLINT_VERSION" "$TRICE_TOOL_MD_TO_PDF_VERSION" "$TRICE_TOOL_PUPPETEER_VERSION" "$TRICE_PLAN_FILE.npm-inventory" >"$TRICE_PLAN_FILE.npm"; then
-    printf 'markdownlint-cli\t%s\tunverified without usable Node\tinstall\t-\nmd-to-pdf\t%s\tunverified without usable Node\tinstall\t-\npuppeteer\t%s\tunverified without usable Node\tinstall\t-\n' "$TRICE_TOOL_MARKDOWNLINT_VERSION" "$TRICE_TOOL_MD_TO_PDF_VERSION" "$TRICE_TOOL_PUPPETEER_VERSION" >"$TRICE_PLAN_FILE.npm"
+  if [ -n "$probe_node" ] && trice_read_npm_pins "$probe_node"; then
+    "$probe_node" scripts/_118_test_npm_tools.cjs inspect "$global_root" "$cache_root" "$TRICE_TOOL_MARKDOWNLINT_VERSION" "$TRICE_TOOL_MD_TO_PDF_VERSION" "$TRICE_TOOL_PUPPETEER_VERSION" "$TRICE_PLAN_FILE.npm-inventory" >"$TRICE_PLAN_FILE.npm" || return 2
+  elif [ -n "${TRICE_PLAN_NODE:-}" ]; then
+    return 2
+  else
+    printf '%s\tfrom package.json\tunverified without usable Node\tinstall\t-\n' markdownlint-cli md-to-pdf puppeteer >"$TRICE_PLAN_FILE.npm" || return 2
   fi
   while IFS=$'\t' read -r name version found action selected; do
     if [ "${TRICE_PLAN_SCOPE:-native}" = pdf ] && [ "$name" = markdownlint-cli ]; then continue; fi
@@ -580,12 +594,19 @@ trice_plan_npm() {
 # can reuse independently installed markdownlint or the complete PDF pair;
 # CI deliberately installs the original, complete lockfile without rewriting it.
 prepare_selected_npm_tools() {
-  local name version found action selected cache_root subset names='' global_root='' prefix renderer_root='' markdown_root='' lock owner
+  local name version found action selected cache_root subset names='' global_root='' prefix renderer_root='' markdown_root='' lock inputs planned_inputs owner
   [ -f "${TRICE_TEST_NPM_PLAN:-}" ] || {
     printf 'INCOMPLETE: npm setup requires the startup tool plan.\n' >&2
     return 2
   }
-  lock="$(git hash-object --no-filters scripts/testcheck/package-lock.json)" || return 2
+  inputs="$(git hash-object --no-filters scripts/testcheck/package.json scripts/testcheck/package-lock.json)" || return 2
+  planned_inputs="$(cat "${TRICE_TEST_NPM_PLAN}-inputs")" || return 2
+  if [ "$inputs" != "$planned_inputs" ]; then
+    printf 'INCOMPLETE: npm manifest or lockfile changed since startup; rerun the tool plan.\n' >&2
+    return 2
+  fi
+  lock="${inputs##*$'\n'}"
+  trice_read_npm_pins || return 2
   cache_root="$(pwd)/temp/tools/npm/$TRICE_NODE_VERSION/$lock"
   if [ -z "${CI:-}" ] || [ "${CI:-}" = false ]; then
     global_root="$(npm root -g 2>/dev/null || true)"
@@ -640,7 +661,7 @@ prepare_selected_npm_tools() {
   while IFS=$'\t' read -r name version found action selected; do
     if [ "${TRICE_PLAN_SCOPE:-native}" = pdf ] && [ "$name" = markdownlint-cli ]; then continue; fi
     if [ "$action" != reuse ]; then
-      printf 'INCOMPLETE: prepared npm selection cannot provide %s %s.\n' "$name" "$version" >&2
+      printf 'INCOMPLETE: prepared npm selection cannot provide %s %s (found %s).\n' "$name" "$version" "$found" >&2
       return 2
     fi
     selected="$(trice_tool_path "$selected")" || return 2

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1340" viewBox="0 0 1500 1340" role="img" aria-labelledby="title desc">
+<title id="title">Multiline events and filtered contributions</title><desc id="desc">An event with two explicit message lines is rendered as one table row whose metadata cells span the complete height and are aligned at the top. Consecutive partial events group into a display block. Filtering removes only tagged contributions and preserves precomputed block boundaries. One terminal newline closes a block; two preserve one blank line.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#708298"/></marker><marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2467b7"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1340" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="62" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" xml:space="preserve">Multiline events and filtered contributions</text>
+<text x="52" y="100" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">Never split an event across display rows. Explicit LF creates message lines; there is no soft wrapping.</text>
+<rect x="52" y="140" width="1396" height="373" rx="16" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="80" y="183" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" xml:space="preserve">One event, one multiline display row</text>
+<text x="80" y="224" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="23" font-weight="400" text-anchor="start" xml:space="preserve">Escaped event text:  INFO(&quot;Started\nMode: auto\n&quot;)</text>
+<rect x="80" y="260" width="1340" height="37" rx="0" fill="#eff4f9" stroke="none" stroke-width="1.5"/>
+<rect x="80" y="297" width="1340" height="105" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="92" y="286" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">file</text>
+<text x="92" y="333" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">main.c</text>
+<line x1="260" y1="260" x2="260" y2="402" stroke="#ccd6e3" stroke-width="1"/>
+<text x="272" y="286" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">line</text>
+<text x="272" y="333" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">84</text>
+<line x1="340" y1="260" x2="340" y2="402" stroke="#ccd6e3" stroke-width="1"/>
+<text x="352" y="286" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">ts</text>
+<text x="352" y="333" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">000124900</text>
+<line x1="510" y1="260" x2="510" y2="402" stroke="#ccd6e3" stroke-width="1"/>
+<text x="522" y="286" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">id</text>
+<text x="522" y="333" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">1081</text>
+<line x1="600" y1="260" x2="600" y2="402" stroke="#ccd6e3" stroke-width="1"/>
+<text x="612" y="286" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">msg</text>
+<text x="612" y="333" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">Started</text>
+<text x="612" y="369" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">Mode: auto</text>
+<line x1="1250" y1="260" x2="1250" y2="402" stroke="#ccd6e3" stroke-width="1"/>
+<text x="1262" y="286" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">tag</text>
+<text x="1262" y="333" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="1420" y1="260" x2="1420" y2="402" stroke="#ccd6e3" stroke-width="1"/>
+<line x1="80" y1="402" x2="1420" y2="402" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="80" y="453" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">The msg cell has two lines. Every other cell spans the full row height and stays top-aligned.</text>
+<text x="80" y="485" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">The final LF closes the block; it does not add an empty line.</text>
+<rect x="52" y="551" width="1396" height="407" rx="16" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="80" y="594" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" xml:space="preserve">Partial events share a block until an event ends with LF</text>
+<rect x="80" y="620" width="414" height="73" rx="12" fill="#e7f5f0" stroke="none" stroke-width="1.5"/>
+<text x="100" y="652" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start" xml:space="preserve">INFO</text>
+<text x="215" y="667" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">&quot;count=&quot;</text>
+<rect x="527" y="620" width="414" height="73" rx="12" fill="#fff3d8" stroke="none" stroke-width="1.5"/>
+<text x="547" y="652" fill="#9c6414" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start" xml:space="preserve">DBG</text>
+<text x="662" y="667" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">&quot;42&quot;</text>
+<rect x="974" y="620" width="446" height="73" rx="12" fill="#e7f5f0" stroke="none" stroke-width="1.5"/>
+<text x="994" y="652" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start" xml:space="preserve">INFO</text>
+<text x="1109" y="667" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">&quot;\n&quot;</text>
+<text x="80" y="716" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" xml:space="preserve">Next event: INFO(&quot;ready\n&quot;) starts Block B.</text>
+<rect x="80" y="726" width="630" height="166" rx="12" fill="#f5f8fc" stroke="none" stroke-width="1.5"/>
+<text x="102" y="762" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" xml:space="preserve">All tags enabled</text>
+<line x1="100" y1="779" x2="690" y2="779" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="104" y="816" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Block A</text>
+<text x="260" y="816" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">count=</text>
+<text x="351" y="816" fill="#9c6414" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">42</text>
+<line x1="100" y1="833" x2="690" y2="833" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="104" y="869" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Block B</text>
+<text x="260" y="869" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">ready</text>
+<rect x="790" y="726" width="630" height="166" rx="12" fill="#f5f8fc" stroke="none" stroke-width="1.5"/>
+<text x="812" y="762" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" xml:space="preserve">DBG set to OFF</text>
+<line x1="810" y1="779" x2="1400" y2="779" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="814" y="816" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Block A</text>
+<text x="970" y="816" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">count=</text>
+<line x1="810" y1="833" x2="1400" y2="833" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="814" y="869" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Block B</text>
+<text x="970" y="869" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="400" text-anchor="start" xml:space="preserve">ready</text>
+<text x="80" y="931" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">Blocks are computed before filtering. Hidden fragments never merge neighboring blocks.</text>
+<rect x="52" y="996" width="1396" height="279" rx="16" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="80" y="1039" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" xml:space="preserve">Terminal LF closes the block; additional LF remains visible</text>
+<rect x="80" y="1063" width="1340" height="35" rx="0" fill="#eff4f9" stroke="none" stroke-width="1.5"/>
+<text x="95" y="1088" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">Escaped event text</text>
+<text x="650" y="1088" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">Rendered msg cell</text>
+<text x="1190" y="1088" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">Row height</text>
+<text x="95" y="1138" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">&quot;ready\n&quot;</text>
+<text x="650" y="1138" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">ready</text>
+<text x="1190" y="1138" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start" xml:space="preserve">1 line</text>
+<line x1="80" y1="1160" x2="1420" y2="1160" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="95" y="1205" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">&quot;ready\n\n&quot;</text>
+<text x="650" y="1205" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="400" text-anchor="start" xml:space="preserve">ready</text>
+<rect x="647" y="1219" width="235" height="35" rx="3" fill="#f7f9fc" stroke="#ccd6e3" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="662" y="1243" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" xml:space="preserve">empty message line</text>
+<text x="1190" y="1205" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start" xml:space="preserve">2 lines</text>
+<text x="52" y="1318" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Color belongs to each visible tagged contribution. Turning colors off changes styling, not the text or grouping.</text>
+</svg>

@@ -239,7 +239,9 @@ func releasePDFSetupFixture(t *testing.T, installed bool) string {
 	writeFixture(t, root, "bin/npx", "#!/bin/sh\n[ \"$1\" = --version ] && { echo fixture; exit 0; }\ntouch render-called\nexit 96\n")
 	// PDF setup verifies Node before preparing captured release hooks. Model
 	// the selected runtime so this fixture never attempts a real download.
-	writeFixture(t, root, "bin/node", "#!/bin/sh\necho v26.12.1\n")
+	writeFixture(t, root, "bin/node", `#!/bin/sh
+if [ "${2:-}" = pins ]; then printf '1.2.3\t4.5.6\t7.8.9\n'; else echo v26.12.1; fi
+`)
 	for _, tool := range []string{"tar", "unzip"} {
 		writeFixture(t, root, "bin/"+tool, "#!/bin/sh\necho fixture\n")
 	}

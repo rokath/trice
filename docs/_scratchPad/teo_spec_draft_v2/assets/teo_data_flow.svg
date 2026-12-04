@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1200" viewBox="0 0 1500 1200" role="img" aria-labelledby="title desc">
+<title id="title">One event stream, two presentation modes</title><desc id="desc">TEO uses a native receiver and decoder. Events branch before CLI host filtering into an independent bounded browser stream. teo runs without application terminal output, while tlog -web and trice log -web run terminal and browser in parallel. Diagnostics remain separate and reach stderr and the UI. Display Server reuse is a future stage.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#708298"/></marker><marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2467b7"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1200" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="62" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" xml:space="preserve">One event stream, two presentation modes</text>
+<text x="52" y="100" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="400" text-anchor="start" xml:space="preserve">teo …: browser only     |     tlog -web … / trice log -web …: terminal + browser</text>
+<rect x="52" y="142" width="1396" height="705" rx="18" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="78" y="180" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" xml:space="preserve">NATIVE GO PROCESS · ONE SOURCE</text>
+<rect x="92" y="224" width="235" height="100" rx="12" fill="#edf3fb" stroke="#a9c2df" stroke-width="1.5"/>
+<text x="209" y="265" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">Target / source</text>
+<text x="209" y="296" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">UART, RTT, file, …</text>
+<rect x="438" y="219" width="395" height="112" rx="12" fill="#edf3fb" stroke="#a9c2df" stroke-width="1.5"/>
+<text x="635" y="260" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" xml:space="preserve">Receive and decode</text>
+<text x="635" y="293" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" xml:space="preserve">Preserve event identity</text>
+<path d="M 327 274 L 430 274" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<rect x="438" y="390" width="395" height="116" rx="12" fill="#edf3fb" stroke="#a9c2df" stroke-width="1.5"/>
+<text x="635" y="428" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" xml:space="preserve">Before CLI host filtering</text>
+<text x="635" y="457" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" xml:space="preserve">Component data and CLI formatting</text>
+<text x="635" y="486" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" xml:space="preserve">Event / block identity and explicit LF</text>
+<path d="M 635 331 L 635 382" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<rect x="1010" y="219" width="386" height="185" rx="12" fill="#f5f2fc" stroke="#c7bbdf" stroke-width="1.5"/>
+<text x="1033" y="254" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" xml:space="preserve">CLI view metadata</text>
+<text x="1033" y="289" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Component formats and defaults</text>
+<text x="1033" y="317" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Initial visibility and tag selection</text>
+<text x="1033" y="345" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Full built-in + user tag catalog</text>
+<text x="1033" y="373" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Optional tag-to-color mapping</text>
+<rect x="120" y="574" width="435" height="90" rx="12" fill="#f4f6f9" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="337" y="611" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">Existing CLI host filter</text>
+<text x="337" y="641" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">and configured output behavior</text>
+<path d="M 545 506 L 545 540 L 337 540 L 337 566" fill="none" stroke="#708298" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="120" y="718" width="435" height="90" rx="12" fill="#f4f6f9" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="337" y="752" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">Application terminal log</text>
+<text x="337" y="782" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">Enabled only in parallel mode</text>
+<path d="M 337 664 L 337 710" fill="none" stroke="#708298" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="931" y="574" width="435" height="90" rx="12" fill="#e7f5f0" stroke="#9ccdc4" stroke-width="1.5"/>
+<text x="1148" y="611" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">Independent observer stream</text>
+<text x="1148" y="641" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" xml:space="preserve">Bounded queue and retained history</text>
+<path d="M 725 506 L 725 540 L 1148 540 L 1148 566" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<path d="M 1203 404 L 1203 550 L 1276 550 L 1276 566" fill="none" stroke="#9b84bd" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="894" y="725" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">View filters never change the native logger.</text>
+<text x="894" y="757" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Slow viewers get visible gaps, not unbounded queues.</text>
+<path d="M 1148 664 L 1148 687 L 1407 687 L 1407 873 L 1148 873 L 1148 907" fill="none" stroke="#2467b7" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+<rect x="790" y="915" width="658" height="172" rx="16" fill="#edf3fb" stroke="#a9c2df" stroke-width="1.5"/>
+<text x="819" y="954" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" xml:space="preserve">BROWSER TEO · VIEW ONLY</text>
+<text x="819" y="992" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Project complete display blocks</text>
+<text x="819" y="1024" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Filter fragments; show multiline messages</text>
+<text x="819" y="1056" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Resize, reorder, toggle colors; store view preferences</text>
+<rect x="52" y="915" width="638" height="172" rx="16" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="82" y="954" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" xml:space="preserve">Diagnostics in every mode</text>
+<text x="82" y="993" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">stderr + dedicated UI status / diagnostic area</text>
+<text x="82" y="1025" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Separate from application messages and tag filters</text>
+<text x="82" y="1057" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">teo suppresses app terminal logs, not diagnostics.</text>
+<text x="52" y="1147" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Future DS reuse: the same observer contract; source and tag inventories may report collisions.</text>
+<text x="52" y="1177" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">No DS implementation or collision-resolution policy is introduced in this stage.</text>
+</svg>
