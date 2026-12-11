@@ -2,6 +2,9 @@ name: Native Trice tests
 
 on:
   pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       selection:
@@ -9,15 +12,14 @@ on:
         type: choice
         options: [full, quick]
         default: full
-  schedule:
-    - cron: '30 1 * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  group: native-tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer commit supersedes the older run for the same PR or branch.
+  group: native-tests-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   native:
@@ -31,11 +33,11 @@ jobs:
       runner: ${{ matrix.os }}
       # Developer commands default to full; PRs explicitly request quick.
       selection: ${{ github.event_name == 'pull_request' && 'quick' || inputs.selection || 'full' }}
-      race: ${{ github.event_name != 'pull_request' }}
+      race: ${{ github.event_name != 'pull_request' && inputs.selection != 'quick' }}
 
   macos-intel:
     name: Native macOS Intel
-    if: github.event_name != 'pull_request'
+    if: ${{ github.event_name != 'pull_request' && inputs.selection != 'quick' }}
     uses: ./.github/workflows/native-tests-reusable.yml
     with:
       runner: macos-15-intel

@@ -262,19 +262,22 @@ Open the repository's **Actions** tab, choose a workflow and inspect the run's c
 
 The [native workflow](../../.github/workflows/native-tests.yml) calls the [shared runner workflow](../../.github/workflows/native-tests-reusable.yml). That runner installs prerequisites, reads the central tool versions, restores project caches and invokes the same `testAll.sh` as local development.
 
-Event        | Native systems                                   | Scope
------------- | ------------------------------------------------ | ---------------------------------------------------------
-Pull request | `ubuntu-24.04`, `windows-2025`, `macos-26` (ARM) | Explicit `quick`.
-Nightly      | Same three plus `macos-15-intel`                 | `full`, plus separate race checks.
-Manual       | Same three; Intel always full                    | Chosen `full` or `quick`; default full, plus race checks.
+On Windows, the runner installs the pinned Info-ZIP package when Git Bash cannot find `unzip` and checks that it starts before running the suite.
+
+Event                 | Native systems                                   | Scope
+--------------------- | ------------------------------------------------ | ----------------------
+PR into `main`        | `ubuntu-24.04`, `windows-2025`, `macos-26` (ARM) | Quick.
+Push to `main`        | Same three plus `macos-15-intel`                 | Full with race checks.
+Manual Quick          | Linux, Windows and macOS ARM                     | Quick.
+Manual Full (default) | Linux, Windows, macOS ARM and Intel              | Full with race checks.
 
 Each platform runs independently; one failure does not cancel the others. Race checks cover `internal/decoder`, `internal/emitter`, `internal/translator` and `internal/vis`. The workflow attempts to upload `temp/log` even after failures, under `native-<runner>-<selection>` artifacts.
 
 Go package timeouts and Actions job timeouts are separate. The first limit reached stops the corresponding work:
 
 Job                                | Go package limit                                                     | Whole-job limit
----------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------
-Native full/quick suite            | Two hours in steps 540/550; the separate race check uses 20 minutes. | 180 minutes, including preparation, all suite steps and race checks.
+---------------------------------- | -------------------------------------------------------------------- | -----------------------------------------------------
+Native full/quick suite            | Two hours in steps 540/550. The separate race check uses 20 minutes. | 180 minutes, or 360 for Windows and Intel macOS Full.
 Script portability                 | Two hours for `./scripts`.                                           | 150 minutes, including setup and compilation.
 Go coverage and manual Go workflow | Two hours per package.                                               | 150 minutes, including setup and artifacts/builds.
 
@@ -282,7 +285,7 @@ The local `--go-test-timeout` switch changes the package budget only. It does no
 
 Use a successful native job on each required OS at the same commit as platform evidence. Linux containers help isolate Linux packages; they do not exercise Windows file locking or macOS process behavior. This matrix uses actual native runners.
 
-An ordinary branch push does not start this native acceptance workflow. Use a PR for quick checks or start it manually for full checks of that branch. The separate push-triggered Script portability workflow covers the script package only. Also check the Bash version used by a macOS job: a run with modern Bash does not verify system Bash 3.2 compatibility.
+Use a PR into `main` for automatic Quick checks on development branches. A newer PR update or `main` push can supersede an earlier run in the same group. Manual runs have their own groups. The separate push-triggered Script portability workflow covers the script package only. Also check the Bash version used by a macOS job: a run with modern Bash does not verify system Bash 3.2 compatibility.
 
 ### 5.2. <a id="other-test-workflows"></a>Other test workflows
 
@@ -290,15 +293,17 @@ These jobs still serve distinct purposes. They are not all replaced by the nativ
 
 Workflow                                                                                                                                                                                                            | Trigger and role
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-[Library Quick](../../.github/workflows/trice_lib_ci.yml)                                                                                                                                                           | PRs into `main`: **full** library build/configuration matrix on Linux. Nightly/manual: quick. The historical check name `Heavy CI (quick)` is retained.
-[Library Full](../../.github/workflows/trice_lib_ci_full.yml)                                                                                                                                                       | Nightly/manual complete Linux library build matrix. Both library workflows use [the reusable implementation](../../.github/workflows/trice_lib_reusable.yml), including feature checks. Only their scheduled runs may skip after 24 hours without `main` activity.
+[Library Quick](../../.github/workflows/trice_lib_ci.yml)                                                                                                                                                           | PRs into `main` run the full Linux library matrix. Manual runs use Quick. The historical check name is `Heavy CI (quick)`.
+[Library Full](../../.github/workflows/trice_lib_ci_full.yml)                                                                                                                                                       | Pushes to `main` and manual runs execute the full Linux library matrix. Both workflows use [the reusable implementation](../../.github/workflows/trice_lib_reusable.yml), including feature checks.
 [Script portability](../../.github/workflows/script-portability.yml)                                                                                                                                                | Push, PR and manual: `go test ./scripts` on native Windows/Linux/macOS, mostly disposable fixtures and tool doubles. No complete firmware matrix.
-[Coverage](../../.github/workflows/coverage.yml)                                                                                                                                                                    | PR, push to `main`, monthly and manual: Go coverage artifact and Coveralls upload.
+[Coverage](../../.github/workflows/coverage.yml)                                                                                                                                                                    | PR, push to `main` and manual: Go coverage artifact and Coveralls upload.
 [Go](../../.github/workflows/go.yml)                                                                                                                                                                                | Manual Go build/tests and coverage integration.
 [Clang-Format](../../.github/workflows/clang-format.yml), [shfmt](../../.github/workflows/shfmt.yml), [ShellCheck](../../.github/workflows/shellcheck.yml), [Super-Linter](../../.github/workflows/superlinter.yml) | Source/document/configuration checks; each YAML defines its event filters.
 [Links](../../.github/workflows/link-check.yml)                                                                                                                                                                     | PRs check local files and anchors with `--offline --include-fragments`. Pushes to `main` and manual runs also check external links. The local script checks both. Server availability and rate limits can affect external checks; inspect the actual failing URL. `GITHUB_TOKEN`/`GH_TOKEN` can reduce GitHub throttling locally.
 [CodeQL](../../.github/workflows/codeql.yml)                                                                                                                                                                        | Go/C/C++ security analysis; complements executable tests.
-[Future tool compatibility](../../.github/workflows/tool-compatibility.yml)                                                                                                                                         | Weekly/manual: current stable Go and latest GoReleaser. A maintenance signal for future upgrades, separate from acceptance with declared versions.
+[Future tool compatibility](../../.github/workflows/tool-compatibility.yml)                                                                                                                                         | First day of each month at 06:15 UTC and manual: current stable Go and latest GoReleaser. A maintenance signal for future upgrades, separate from acceptance with declared versions.
+
+Repository statistics and stale-item maintenance also retain their schedules.
 
 A push to `wip` alone does not start the library PR matrix; an open PR into `main` does. Other push-triggered checks may still run. GitHub branch protection decides which checks block merging. Adding a workflow does not automatically make its jobs required; select the native platform checks explicitly in repository settings. YAML describes intended execution, not proof that a particular remote run has passed.
 

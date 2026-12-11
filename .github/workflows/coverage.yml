@@ -1,14 +1,7 @@
 # .github/workflows/coverage.yml
 #
-# Purpose:
-# - Run Go tests with coverage on every Pull Request (PR)
-# - Upload the coverage report to Coveralls
-# - Also run the same workflow once per month (useful as a periodic “canary”)
-#
-# Notes:
-# - GitHub scheduled workflows run in UTC and only run from the default branch workflow file.
-# - If you add this file on a non-default branch, the schedule will not start until merged.
-
+# Run Go coverage on pull requests, pushes to main and manual runs.
+# Retain the historical workflow name for existing check integrations.
 name: Go Coverage (PR + Monthly)
 
 on:
@@ -19,11 +12,6 @@ on:
   # Run for all PRs targeting any branch
   pull_request:
 
-  # Run once a month: at 03:00 UTC on the 1st day of every month
-  # Adjust to your preference; cron is always interpreted in UTC.
-  schedule:
-    - cron: "0 3 1 * *"
-
   # Optional: allow manual runs from the Actions tab (handy for testing changes)
   workflow_dispatch:
 
@@ -33,10 +21,10 @@ permissions:
   contents: read
   pull-requests: write
 
-# Concurrency prevents duplicated runs from stacking up when you push multiple commits quickly to a PR.
+# Supersede older PR or main-branch runs while keeping manual runs independent.
 concurrency:
-  group: coverage-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: coverage-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   coverage:
