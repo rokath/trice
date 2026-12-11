@@ -239,7 +239,9 @@ func releasePDFSetupFixture(t *testing.T, installed bool) string {
 	writeFixture(t, root, "bin/npx", "#!/bin/sh\n[ \"$1\" = --version ] && { echo fixture; exit 0; }\ntouch render-called\nexit 96\n")
 	// PDF setup verifies Node before preparing captured release hooks. Model
 	// the selected runtime so this fixture never attempts a real download.
-	writeFixture(t, root, "bin/node", "#!/bin/sh\necho v26.12.1\n")
+	writeFixture(t, root, "bin/node", `#!/bin/sh
+if [ "${2:-}" = pins ]; then printf '1.2.3\t4.5.6\t7.8.9\n'; else echo v26.12.1; fi
+`)
 	for _, tool := range []string{"tar", "unzip"} {
 		writeFixture(t, root, "bin/"+tool, "#!/bin/sh\necho fixture\n")
 	}
@@ -785,6 +787,139 @@ func TestNativeWorkflowPreparesEPUBConverter(t *testing.T) {
 	t.Fatal("native test step is missing")
 }
 
+// TestNativeWorkflowPreparesWindowsUnzip exercises the hosted prerequisite
+// check without using the local unzip, Chocolatey installation or network.
+func TestNativeWorkflowPreparesWindowsUnzip(t *testing.T) {
+	prepare := workflowShellStep(t, "native-tests-reusable.yml", "Prepare native system prerequisites")
+	testWindowsUnzipPreparation(t, prepare, true)
+}
+
+// TestScriptWorkflowPreparesWindowsUnzip keeps the real EPUB and tool-plan
+// tests independent of runner images that no longer supply Info-ZIP.
+func TestScriptWorkflowPreparesWindowsUnzip(t *testing.T) {
+	data, err := os.ReadFile("../.github/workflows/script-portability.yml")
+	require.NoError(t, err)
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct {
+				Name, If, Run string
+			}
+		}
+	}
+	require.NoError(t, yaml.Unmarshal(data, &workflow))
+	// Provision only Windows, before any script tests can depend on unzip.
+	prepared := false
+	for _, step := range workflow.Jobs["scripts"].Steps {
+		if step.Name == "Prepare Windows unzip" {
+			assert.Equal(t, "${{ runner.os == 'Windows' }}", step.If)
+			testWindowsUnzipPreparation(t, step.Run, false)
+			prepared = true
+		}
+		if step.Name == "Test scripts on the native OS" {
+			require.True(t, prepared, "prepare Windows unzip before running the script tests")
+			return
+		}
+	}
+	t.Fatal("script test step is missing")
+}
+
+// TestWindowsArchiveWorkflowsPrepareUnzip verifies that both archive jobs
+// supply unzip before Node opens the target-source archive.
+func TestWindowsArchiveWorkflowsPrepareUnzip(t *testing.T) {
+	for _, entry := range []struct{ file, job string }{
+		{"install-checks.yml", "install-check-windows"},
+		{"release-audit.yml", "audit-windows"},
+	} {
+		t.Run(entry.file, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", entry.file))
+			require.NoError(t, err)
+			var workflow struct {
+				Jobs map[string]struct {
+					Steps []struct{ Name, Run string }
+				}
+			}
+			require.NoError(t, yaml.Unmarshal(data, &workflow))
+			var prepare string
+			for _, step := range workflow.Jobs[entry.job].Steps {
+				if step.Name == "Prepare Windows unzip" {
+					prepare = step.Run
+				}
+				if strings.Contains(step.Run, "_615_verify_release_features.cjs") {
+					require.NotEmpty(t, prepare, "prepare unzip before running the release feature checker")
+					assert.Contains(t, prepare, "spawnSync('unzip', ['-v']")
+					testWindowsUnzipPreparation(t, prepare, false)
+					return
+				}
+			}
+			t.Fatal("Windows release feature check is missing")
+		})
+	}
+}
+
+// testWindowsUnzipPreparation exercises the prerequisite behavior without
+// installing tools or using the host's unzip command.
+func testWindowsUnzipPreparation(t *testing.T, prepare string, wantMake bool) {
+	t.Helper()
+	for _, tc := range []struct {
+		name, state, failure string
+		installs             bool
+	}{
+		{name: "reuse_available_unzip", state: "ready"},
+		{name: "available_command_fails", state: "broken", failure: "unzip is unavailable on Git Bash PATH"},
+		{name: "install_missing_unzip", state: "missing", installs: true},
+		{name: "package_install_fails", state: "install-fails", installs: true, failure: "Chocolatey could not install unzip"},
+		{name: "installed_command_is_unavailable", state: "still-missing", installs: true, failure: "unzip is unavailable on Git Bash PATH"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Functions override command lookup consistently on all test hosts.
+			const fixture = `
+make() { printf 'make %s\n' "$*"; }
+command() {
+  if [ "$*" != '-v unzip' ]; then printf 'unexpected probe: %s\n' "$*" >&2; return 100; fi
+  [ "$FIXTURE_UNZIP_STATE" = ready ] || [ "$FIXTURE_UNZIP_STATE" = broken ]
+}
+choco() {
+  printf 'choco %s\n' "$*"
+  case "$FIXTURE_UNZIP_STATE" in
+    missing) FIXTURE_UNZIP_STATE=ready ;;
+    still-missing) ;;
+    install-fails) printf 'fixture package installation failed\n' >&2; return 73 ;;
+    *) printf 'unexpected choco state: %s\n' "$FIXTURE_UNZIP_STATE" >&2; return 74 ;;
+  esac
+}
+unzip() {
+  printf 'unzip %s\n' "$*"
+  [ "$*" = -v ] && [ "$FIXTURE_UNZIP_STATE" = ready ]
+}
+node() {
+  case "$1:$2" in
+    -e:*"spawnSync('unzip', ['-v']"*) unzip -v ;;
+    *) printf 'unexpected Node probe: %s\n' "$*" >&2; return 75 ;;
+  esac
+}
+`
+			out, err := runFixture(t, t.TempDir(), fixture+prepare, map[string]string{
+				"RUNNER_OS": "Windows", "FIXTURE_UNZIP_STATE": tc.state,
+			})
+			if wantMake {
+				assert.Contains(t, out, "make --version")
+			}
+			if tc.installs {
+				assert.Contains(t, out, "choco install unzip --version=6.0.0.20250209 --yes --no-progress")
+			} else {
+				assert.NotContains(t, out, "choco install")
+			}
+			if tc.failure == "" {
+				assert.NoError(t, err, out)
+				assert.Contains(t, out, "unzip -v")
+			} else {
+				assert.Error(t, err, out)
+				assert.Contains(t, out, tc.failure)
+			}
+		})
+	}
+}
+
 // TestNativeWorkflowPreparesToolchainSpace covers both shared CI entry points
 // with doubles. No host SDK or real sudo is ever touched.
 func TestNativeWorkflowPreparesToolchainSpace(t *testing.T) {
@@ -896,104 +1031,146 @@ func TestLibraryWorkflowRetainsPreparationLogs(t *testing.T) {
 	assert.True(t, found, "the reusable Library job must retain preparation logs")
 }
 
-// TestLibraryWorkflowTriggers protects the pre-merge matrix and existing check
-// identity. Ordinary branch pushes must not create a second expensive run.
+// TestLibraryWorkflowTriggers protects the pre-merge matrix, check identity
+// and full post-merge sweep. Feature branch pushes stay outside both workflows.
 func TestLibraryWorkflowTriggers(t *testing.T) {
-	for _, filename := range []string{"trice_lib_ci.yml", "trice_lib_ci_full.yml"} {
-		t.Run(filename, func(t *testing.T) {
-			data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", filename))
-			if !assert.NoError(t, err) {
-				t.FailNow()
-			}
-			// Typed YAML fields keep GitHub event bindings distinct from strings
-			// embedded in comments or shell examples elsewhere in the workflow.
+	for _, tc := range []struct {
+		filename, event, workflowName, jobName, selection string
+	}{
+		{"trice_lib_ci.yml", "pull_request", "TRICE Library CI (Nightly Quick)", "Heavy CI (quick)", "${{ github.event_name == 'pull_request' && 'full' || 'quick' }}"},
+		{"trice_lib_ci_full.yml", "push", "TRICE Library CI (Nightly Full)", "Heavy CI (full)", "full"},
+	} {
+		t.Run(tc.filename, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", tc.filename))
+			require.NoError(t, err)
 			var workflow struct {
 				Name string
-				On   map[string]yaml.Node
+				On   map[string]struct {
+					Branches, Paths, Types []string
+					PathsIgnore            []string `yaml:"paths-ignore"`
+				}
 				Jobs map[string]struct {
 					Name, If, Needs, Uses string
 					With                  map[string]interface{}
 				}
 			}
-			if !assert.NoError(t, yaml.Unmarshal(data, &workflow)) {
-				t.FailNow()
-			}
-			assert.NotContains(t, workflow.On, "push", "a wip push without a PR must stay cheap")
-			assert.Contains(t, workflow.On, "schedule")
+			require.NoError(t, yaml.Unmarshal(data, &workflow))
+			assert.Len(t, workflow.On, 2)
 			assert.Contains(t, workflow.On, "workflow_dispatch")
-			assert.Equal(t, "github.event_name == 'schedule'", workflow.Jobs["guard_activity"].If)
+			trigger := workflow.On[tc.event]
+			assert.Equal(t, []string{"main"}, trigger.Branches)
+			assert.Empty(t, trigger.Types, "keep synchronization and default PR activities")
+			assert.Empty(t, trigger.Paths)
+			assert.Empty(t, trigger.PathsIgnore)
+			assert.Equal(t, tc.workflowName, workflow.Name)
+			assert.Len(t, workflow.Jobs, 1, "the only job is the reusable build")
 			build := workflow.Jobs["heavy_ci"]
-			assert.Equal(t, "guard_activity", build.Needs)
-			assert.Equal(t, "${{ !cancelled() && (github.event_name != 'schedule' || needs.guard_activity.outputs.should_run == 'true') }}", build.If,
-				"PR/manual checks must run after a skipped guard, while cancellation still stops them")
+			assert.Equal(t, tc.jobName, build.Name)
+			assert.Empty(t, build.Needs)
+			assert.Empty(t, build.If)
 			assert.Equal(t, "./.github/workflows/trice_lib_reusable.yml", build.Uses)
-			for _, compiler := range []string{"toolchain_gcc_trice_on", "toolchain_gcc_trice_off", "toolchain_clang"} {
-				assert.Equal(t, true, build.With[compiler], compiler)
+			assert.Equal(t, tc.selection, build.With["configs_mode"])
+			for _, enabled := range []string{"toolchain_gcc_trice_on", "toolchain_gcc_trice_off", "toolchain_clang", "upload_artifacts"} {
+				assert.Equal(t, true, build.With[enabled], enabled)
 			}
-			if filename == "trice_lib_ci.yml" {
-				assert.Equal(t, "TRICE Library CI (Nightly Quick)", workflow.Name,
-					"keep existing branch-protection check identities")
-				assert.Equal(t, "Heavy CI (quick)", build.Name)
-				// Decode only the PR mapping; schedule is a YAML sequence and
-				// workflow_dispatch is an empty mapping in the same event list.
-				var pullRequest struct {
-					Branches []string
-					Types    []string
-				}
-				prEvent, exists := workflow.On["pull_request"]
-				assert.True(t, exists)
-				assert.NoError(t, prEvent.Decode(&pullRequest))
-				assert.Equal(t, []string{"main"}, pullRequest.Branches)
-				assert.Empty(t, pullRequest.Types,
-					"default PR activities include synchronization after a corrective push")
-				assert.Equal(t, "${{ github.event_name == 'pull_request' && 'full' || 'quick' }}", build.With["configs_mode"])
+			if tc.event == "pull_request" {
 				assert.Equal(t, 0, build.With["configs_start"])
 				assert.Equal(t, 10, build.With["configs_end"])
-			} else {
-				assert.NotContains(t, workflow.On, "pull_request", "one full library matrix per PR update")
-				assert.Equal(t, "full", build.With["configs_mode"])
 			}
 		})
 	}
 }
 
-// TestLibraryNightlyActivityGuard executes each unchanged schedule decision
-// against controlled Git history. Idle nights skip; Git failures fail visibly.
-func TestLibraryNightlyActivityGuard(t *testing.T) {
-	for _, filename := range []string{"trice_lib_ci.yml", "trice_lib_ci_full.yml"} {
-		for _, tc := range []struct {
-			name, history, want string
-			gitFailure          bool
-		}{
-			{name: "idle_main_skips", want: "should_run=false\n"},
-			{name: "recent_main_runs", history: "abc123 merged change\n", want: "should_run=true\n"},
-			{name: "git_error_is_not_a_skip", gitFailure: true},
-		} {
-			t.Run(filename+"/"+tc.name, func(t *testing.T) {
-				root := t.TempDir()
-				writeFixture(t, root, "bin/git", `#!/bin/sh
-set -eu
-[ "$*" = 'log --since=24 hours ago --pretty=oneline origin/main' ] || exit 98
-[ "$TEST_GIT_FAILURE" = false ] || { echo 'fixture Git history is unavailable' >&2; exit 23; }
-printf '%s' "$TEST_GIT_HISTORY"
-`)
-				outputFile := filepath.Join(root, "github-output")
-				out, err := runFixture(t, root, workflowShellStep(t, filename, "Decide whether to run heavy CI"), map[string]string{
-					"GITHUB_OUTPUT": outputFile, "TEST_GIT_HISTORY": tc.history,
-					"TEST_GIT_FAILURE": booleanText(tc.gitFailure),
-				})
-				if tc.gitFailure {
-					assert.Error(t, err, out)
-					assert.Contains(t, out, "fixture Git history is unavailable")
-					assert.NoFileExists(t, outputFile)
-				} else {
-					assert.NoError(t, err, out)
-					decision, err := os.ReadFile(outputFile)
-					assert.NoError(t, err)
-					assert.Equal(t, tc.want, string(decision))
-				}
-			})
+// TestNativeWorkflowTriggers exercises the actual selection and Intel guard
+// for every supported event, including an omitted dispatch input.
+func TestNativeWorkflowTriggers(t *testing.T) {
+	node, err := exec.LookPath("node")
+	require.NoError(t, err, "Node.js is an existing prerequisite of the native test plan")
+	data, err := os.ReadFile("../.github/workflows/native-tests.yml")
+	require.NoError(t, err)
+	var workflow struct {
+		On map[string]struct {
+			Branches []string
+			Inputs   map[string]struct {
+				Default string
+				Options []string
+			}
 		}
+		Jobs map[string]struct {
+			If, Name, Uses string
+			Strategy       struct {
+				Matrix struct{ OS []string }
+			}
+			With map[string]string
+		}
+	}
+	require.NoError(t, yaml.Unmarshal(data, &workflow))
+	assert.Len(t, workflow.On, 3)
+	assert.Equal(t, []string{"main"}, workflow.On["pull_request"].Branches)
+	assert.Equal(t, []string{"main"}, workflow.On["push"].Branches)
+	dispatch := workflow.On["workflow_dispatch"].Inputs["selection"]
+	assert.Equal(t, "full", dispatch.Default)
+	assert.ElementsMatch(t, []string{"full", "quick"}, dispatch.Options)
+	native, intel := workflow.Jobs["native"], workflow.Jobs["macos-intel"]
+	assert.Equal(t, "Native (${{ matrix.os }})", native.Name)
+	assert.Equal(t, "Native macOS Intel", intel.Name)
+	assert.Equal(t, "./.github/workflows/native-tests-reusable.yml", native.Uses)
+	assert.Equal(t, native.Uses, intel.Uses)
+	assert.Equal(t, []string{"ubuntu-24.04", "windows-2025", "macos-26"}, native.Strategy.Matrix.OS)
+	assert.Equal(t, map[string]string{"runner": "macos-15-intel", "selection": "full", "race": "true"}, intel.With)
+	for _, tc := range []struct {
+		name, event, input, want string
+	}{
+		{"pull_request", "pull_request", "", "quick,false,false"},
+		{"main_push", "push", "", "full,true,true"},
+		{"manual_quick", "workflow_dispatch", "quick", "quick,false,false"},
+		{"manual_full", "workflow_dispatch", "full", "full,true,true"},
+		{"manual_default", "workflow_dispatch", "", "full,true,true"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// These canonical string inputs and short-circuit operators have
+			// the same semantics in JavaScript and Actions.
+			command := exec.Command(node, "-e", `
+const vm = require('node:vm');
+const [event, selection, ...expressions] = process.argv.slice(1);
+const context = {github: {event_name: event}, inputs: {selection}};
+const results = expressions.map(expression =>
+  vm.runInNewContext(expression.trim().replace(/^\$\{\{|\}\}$/g, ''), context, {timeout: 1000}));
+process.stdout.write(results.join(','));
+`, tc.event, tc.input, native.With["selection"], native.With["race"], intel.If)
+			out, err := command.CombinedOutput()
+			require.NoError(t, err, string(out))
+			assert.Equal(t, tc.want, string(out), "selection, race, Intel job")
+		})
+	}
+}
+
+// TestPeriodicWorkflowTriggers keeps scheduled coverage out of the acceptance
+// path and checks that the maintenance canary remains monthly and manual.
+func TestPeriodicWorkflowTriggers(t *testing.T) {
+	for _, tc := range []struct {
+		filename string
+		events   []string
+	}{
+		{"coverage.yml", []string{"pull_request", "push", "workflow_dispatch"}},
+		{"tool-compatibility.yml", []string{"schedule", "workflow_dispatch"}},
+	} {
+		t.Run(tc.filename, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", tc.filename))
+			require.NoError(t, err)
+			var workflow struct{ On map[string]yaml.Node }
+			require.NoError(t, yaml.Unmarshal(data, &workflow))
+			assert.Len(t, workflow.On, len(tc.events))
+			for _, event := range tc.events {
+				assert.Contains(t, workflow.On, event)
+			}
+			if schedule, exists := workflow.On["schedule"]; exists {
+				var entries []struct{ Cron string }
+				require.NoError(t, schedule.Decode(&entries))
+				require.Len(t, entries, 1)
+				assert.Equal(t, "15 6 1 * *", entries[0].Cron)
+			}
+		})
 	}
 }
 

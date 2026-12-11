@@ -19,8 +19,6 @@ REF_DIR="docs/ref"
 cd "$REPO_ROOT"
 # shellcheck source=./_105_setup_test_tools.sh
 source "$SCRIPT_DIR/_105_setup_test_tools.sh"
-MD_TO_PDF_PACKAGE="md-to-pdf@${TRICE_TOOL_MD_TO_PDF_VERSION:-5.2.5}"
-PUPPETEER_PACKAGE="puppeteer@${TRICE_TOOL_PUPPETEER_VERSION:-25.16.0}"
 STITCHMD_VERSION="${TRICE_TOOL_STITCHMD_VERSION:-0.9.0}"
 
 # Resolve setup separately so callers can obtain installation consent before
@@ -65,7 +63,7 @@ show_context() {
     echo "  npx:    not found" >&2
   fi
 
-  echo "  renderer: $MD_TO_PDF_PACKAGE with $PUPPETEER_PACKAGE" >&2
+  echo "  renderer: md-to-pdf ${TRICE_TOOL_MD_TO_PDF_VERSION:-from package.json} with Puppeteer ${TRICE_TOOL_PUPPETEER_VERSION:-from package.json}" >&2
   if command -v stitchmd >/dev/null 2>&1; then
     echo "  stitchmd path: $(command -v stitchmd)" >&2
     stitchmd -version >&2 || true
@@ -115,9 +113,14 @@ fi
 
 # An exported selection reuses complete global or locked local installations.
 # Legacy callers without a selection retain their explicitly pinned npx path.
-if [[ "$PDF_USE_SELECTED" == 0 ]] && ! command -v npx >/dev/null 2>&1; then
-  show_context
-  die "npx is required. Install Node.js/npm."
+if [[ "$PDF_USE_SELECTED" == 0 ]]; then
+  if ! command -v npx >/dev/null 2>&1; then
+    show_context
+    die "npx is required. Install Node.js/npm."
+  fi
+  trice_read_npm_pins || die "cannot read PDF tool versions from scripts/testcheck/package.json"
+  MD_TO_PDF_PACKAGE="md-to-pdf@$TRICE_TOOL_MD_TO_PDF_VERSION"
+  PUPPETEER_PACKAGE="puppeteer@$TRICE_TOOL_PUPPETEER_VERSION"
 fi
 
 run_pdf_prepare() {

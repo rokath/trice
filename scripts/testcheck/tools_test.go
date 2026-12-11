@@ -698,11 +698,9 @@ func TestToolSetupCommandDefersInstallation(t *testing.T) {
 	}
 }
 
-// TestSharedNpmPinsAgree prevents the shell manifest and npm's direct and
-// transitive lock from silently selecting different renderer/linter versions.
+// TestSharedNpmPinsAgree checks that npm's locked direct dependencies satisfy
+// the same exact requirements used by the shell toolchain.
 func TestSharedNpmPinsAgree(t *testing.T) {
-	values, _, err := readToolConfig("../test-tools.env")
-	require.NoError(t, err)
 	data, err := os.ReadFile("package.json")
 	require.NoError(t, err)
 	var manifest struct{ Dependencies map[string]string }
@@ -716,14 +714,13 @@ func TestSharedNpmPinsAgree(t *testing.T) {
 		}
 	}
 	require.NoError(t, json.Unmarshal(data, &lock))
-	for name, key := range map[string]string{
-		"markdownlint-cli": "TRICE_TOOL_MARKDOWNLINT_VERSION",
-		"md-to-pdf":        "TRICE_TOOL_MD_TO_PDF_VERSION",
-		"puppeteer":        "TRICE_TOOL_PUPPETEER_VERSION",
-	} {
-		assert.Equal(t, values[key], manifest.Dependencies[name], name)
-		assert.Equal(t, values[key], lock.Packages[""].Dependencies[name], name)
-		assert.Equal(t, values[key], lock.Packages["node_modules/"+name].Version, name)
+	assert.Equal(t, manifest.Dependencies, lock.Packages[""].Dependencies)
+	for _, name := range []string{"markdownlint-cli", "md-to-pdf", "puppeteer"} {
+		assert.NotEmpty(t, manifest.Dependencies[name], name)
+	}
+	for name, version := range manifest.Dependencies {
+		assert.Regexp(t, `^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?$`, version, name)
+		assert.Equal(t, version, lock.Packages["node_modules/"+name].Version, name)
 	}
 }
 

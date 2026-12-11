@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1380" viewBox="0 0 1500 1380" role="img" aria-labelledby="title desc">
+<title id="title">Trice Event Observer: compact view and settings</title><desc id="desc">Two equal-sized views show TEO with hidden controls and with an overlay. Explicit multiline event messages stay within one display row and other cells are top-aligned. View settings include components, tags, tag colors, font size, line padding, separator lines and column reordering.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#708298"/></marker><marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2467b7"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1380" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.5"/>
+<text x="52" y="62" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" xml:space="preserve">Trice Event Observer: compact view and settings</text>
+<text x="52" y="100" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" xml:space="preserve">The CLI defines component formatting. Browser controls change only the presentation.</text>
+<rect x="52" y="127" width="194" height="30" rx="15" fill="#e5eefb" stroke="none" stroke-width="1.5"/>
+<text x="149.0" y="148" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" text-anchor="middle" xml:space="preserve">FOCUS VIEW</text>
+<text x="267" y="149" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Settings hidden; explicit message line breaks remain visible.</text>
+<rect x="50" y="172" width="1400" height="520" rx="14" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<rect x="51" y="173" width="1398" height="55" rx="13" fill="#edf2f8" stroke="none" stroke-width="1.5"/>
+<rect x="51" y="208" width="1398" height="20" rx="0" fill="#edf2f8" stroke="none" stroke-width="1.5"/>
+<text x="70" y="207" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" xml:space="preserve">Trice Event Observer</text>
+<text x="345" y="207" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">UART · /dev/ttyUSB0</text>
+<rect x="600" y="184" width="65" height="30" rx="15" fill="#e7f5f0" stroke="none" stroke-width="1.5"/>
+<text x="632.5" y="205" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" text-anchor="middle" xml:space="preserve">LIVE</text>
+<rect x="696" y="182" width="297" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="710" y="205" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Search visible messages…</text>
+<rect x="1149" y="182" width="165" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1231.5" y="205" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">Freeze view</text>
+<rect x="1327" y="182" width="100" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1377.0" y="205" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">Settings</text>
+<rect x="70" y="240" width="1360" height="35" rx="0" fill="#eff4f9" stroke="none" stroke-width="1.5"/>
+<text x="80" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">file</text>
+<text x="260" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">line</text>
+<text x="330" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">hs</text>
+<text x="485" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">ts</text>
+<text x="605" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">id</text>
+<text x="690" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">msg</text>
+<text x="1285" y="265" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">tag</text>
+<text x="80" y="300" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">main.c</text>
+<text x="260" y="300" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">84</text>
+<text x="330" y="300" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.614</text>
+<text x="485" y="300" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000124900</text>
+<text x="605" y="300" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">1081</text>
+<text x="690" y="300" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Started</text>
+<text x="690" y="328" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Mode: auto</text>
+<text x="1285" y="300" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="70" y1="343" x2="1430" y2="343" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="70" y="343" width="1360" height="36" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="80" y="368" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">sensor.c</text>
+<text x="260" y="368" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">126</text>
+<text x="330" y="368" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.620</text>
+<text x="485" y="368" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000125500</text>
+<text x="605" y="368" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">2417</text>
+<text x="690" y="368" fill="#305d90" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">temperature = 24.6 C</text>
+<text x="1285" y="368" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">SENSOR</text>
+<line x1="70" y1="379" x2="1430" y2="379" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="404" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">count.c</text>
+<text x="260" y="404" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">51</text>
+<text x="330" y="404" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.625</text>
+<text x="485" y="404" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000126000</text>
+<text x="605" y="404" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">2801</text>
+<text x="690" y="404" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">count=</text>
+<text x="755" y="404" fill="#9c6414" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">42</text>
+<text x="1285" y="404" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO · DBG</text>
+<line x1="70" y1="415" x2="1430" y2="415" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="70" y="415" width="1360" height="68" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="80" y="440" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">driver.c</text>
+<text x="260" y="440" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">75</text>
+<text x="330" y="440" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.640</text>
+<text x="485" y="440" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000127500</text>
+<text x="605" y="440" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">4072</text>
+<text x="690" y="440" fill="#b34848" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Channel 2 timeout</text>
+<text x="690" y="468" fill="#b34848" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Retry scheduled</text>
+<text x="1285" y="440" fill="#b34848" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">ERROR</text>
+<line x1="70" y1="483" x2="1430" y2="483" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="508" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">sensor.c</text>
+<text x="260" y="508" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">126</text>
+<text x="330" y="508" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.672</text>
+<text x="485" y="508" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000130700</text>
+<text x="605" y="508" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">2417</text>
+<text x="690" y="508" fill="#305d90" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">temperature = 24.7 C</text>
+<text x="1285" y="508" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">SENSOR</text>
+<line x1="70" y1="519" x2="1430" y2="519" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="70" y="519" width="1360" height="36" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="80" y="544" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">control.c</text>
+<text x="260" y="544" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">226</text>
+<text x="330" y="544" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.710</text>
+<text x="485" y="544" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000134500</text>
+<text x="605" y="544" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">3040</text>
+<text x="690" y="544" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Retry complete</text>
+<text x="1285" y="544" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="70" y1="555" x2="1430" y2="555" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="580" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">main.c</text>
+<text x="260" y="580" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">91</text>
+<text x="330" y="580" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.801</text>
+<text x="485" y="580" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000143600</text>
+<text x="605" y="580" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">1090</text>
+<text x="690" y="580" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Heartbeat</text>
+<text x="1285" y="580" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="70" y1="591" x2="1430" y2="591" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="250" y1="240" x2="250" y2="664" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="320" y1="240" x2="320" y2="664" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="475" y1="240" x2="475" y2="664" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="595" y1="240" x2="595" y2="664" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="680" y1="240" x2="680" y2="664" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="1275" y1="240" x2="1275" y2="664" stroke="#dbe3ec" stroke-width="1"/>
+<rect x="70" y="671" width="1360" height="5" rx="2" fill="#e0e7ef" stroke="none" stroke-width="1.5"/>
+<rect x="70" y="671" width="730" height="5" rx="2" fill="#a5b4c7" stroke="none" stroke-width="1.5"/>
+<rect x="52" y="733" width="204" height="30" rx="15" fill="#e5eefb" stroke="none" stroke-width="1.5"/>
+<text x="154.0" y="754" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="600" text-anchor="middle" xml:space="preserve">SETTINGS OVERLAY</text>
+<text x="276" y="755" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Same viewport size and data. Close the overlay to recover the unobstructed view.</text>
+<rect x="50" y="778" width="1400" height="520" rx="14" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<rect x="51" y="779" width="1398" height="55" rx="13" fill="#edf2f8" stroke="none" stroke-width="1.5"/>
+<rect x="51" y="814" width="1398" height="20" rx="0" fill="#edf2f8" stroke="none" stroke-width="1.5"/>
+<text x="70" y="813" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" xml:space="preserve">Trice Event Observer</text>
+<text x="345" y="813" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">UART · /dev/ttyUSB0</text>
+<rect x="600" y="790" width="65" height="30" rx="15" fill="#e7f5f0" stroke="none" stroke-width="1.5"/>
+<text x="632.5" y="811" fill="#147f78" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" text-anchor="middle" xml:space="preserve">LIVE</text>
+<rect x="696" y="788" width="297" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="710" y="811" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Search visible messages…</text>
+<rect x="1149" y="788" width="165" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1231.5" y="811" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">Freeze view</text>
+<rect x="1327" y="788" width="100" height="34" rx="7" fill="#e0ebfa" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1377.0" y="811" fill="#2467b7" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">Settings</text>
+<rect x="70" y="846" width="1360" height="35" rx="0" fill="#eff4f9" stroke="none" stroke-width="1.5"/>
+<text x="80" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">file</text>
+<text x="260" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">line</text>
+<text x="330" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">hs</text>
+<text x="485" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">ts</text>
+<text x="605" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">id</text>
+<text x="690" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">msg</text>
+<text x="1285" y="871" fill="#53657c" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start" xml:space="preserve">tag</text>
+<text x="80" y="906" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">main.c</text>
+<text x="260" y="906" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">84</text>
+<text x="330" y="906" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.614</text>
+<text x="485" y="906" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000124900</text>
+<text x="605" y="906" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">1081</text>
+<text x="690" y="906" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Started</text>
+<text x="690" y="934" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Mode: auto</text>
+<text x="1285" y="906" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="70" y1="949" x2="1430" y2="949" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="70" y="949" width="1360" height="36" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="80" y="974" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">sensor.c</text>
+<text x="260" y="974" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">126</text>
+<text x="330" y="974" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.620</text>
+<text x="485" y="974" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000125500</text>
+<text x="605" y="974" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">2417</text>
+<text x="690" y="974" fill="#305d90" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">temperature = 24.6 C</text>
+<text x="1285" y="974" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">SENSOR</text>
+<line x1="70" y1="985" x2="1430" y2="985" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="1010" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">count.c</text>
+<text x="260" y="1010" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">51</text>
+<text x="330" y="1010" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.625</text>
+<text x="485" y="1010" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000126000</text>
+<text x="605" y="1010" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">2801</text>
+<text x="690" y="1010" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">count=</text>
+<text x="755" y="1010" fill="#9c6414" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">42</text>
+<text x="1285" y="1010" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO · DBG</text>
+<line x1="70" y1="1021" x2="1430" y2="1021" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="70" y="1021" width="1360" height="68" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="80" y="1046" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">driver.c</text>
+<text x="260" y="1046" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">75</text>
+<text x="330" y="1046" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.640</text>
+<text x="485" y="1046" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000127500</text>
+<text x="605" y="1046" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">4072</text>
+<text x="690" y="1046" fill="#b34848" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Channel 2 timeout</text>
+<text x="690" y="1074" fill="#b34848" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Retry scheduled</text>
+<text x="1285" y="1046" fill="#b34848" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">ERROR</text>
+<line x1="70" y1="1089" x2="1430" y2="1089" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="1114" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">sensor.c</text>
+<text x="260" y="1114" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">126</text>
+<text x="330" y="1114" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.672</text>
+<text x="485" y="1114" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000130700</text>
+<text x="605" y="1114" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">2417</text>
+<text x="690" y="1114" fill="#305d90" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">temperature = 24.7 C</text>
+<text x="1285" y="1114" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">SENSOR</text>
+<line x1="70" y1="1125" x2="1430" y2="1125" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="70" y="1125" width="1360" height="36" rx="0" fill="#f8fafd" stroke="none" stroke-width="1.5"/>
+<text x="80" y="1150" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">control.c</text>
+<text x="260" y="1150" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">226</text>
+<text x="330" y="1150" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.710</text>
+<text x="485" y="1150" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000134500</text>
+<text x="605" y="1150" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">3040</text>
+<text x="690" y="1150" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Retry complete</text>
+<text x="1285" y="1150" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="70" y1="1161" x2="1430" y2="1161" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="1186" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">main.c</text>
+<text x="260" y="1186" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">91</text>
+<text x="330" y="1186" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">09:41:02.801</text>
+<text x="485" y="1186" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">000143600</text>
+<text x="605" y="1186" fill="#18283e" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">1090</text>
+<text x="690" y="1186" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Heartbeat</text>
+<text x="1285" y="1186" fill="#147f78" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<line x1="70" y1="1197" x2="1430" y2="1197" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="250" y1="846" x2="250" y2="1270" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="320" y1="846" x2="320" y2="1270" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="475" y1="846" x2="475" y2="1270" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="595" y1="846" x2="595" y2="1270" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="680" y1="846" x2="680" y2="1270" stroke="#dbe3ec" stroke-width="1"/>
+<line x1="1275" y1="846" x2="1275" y2="1270" stroke="#dbe3ec" stroke-width="1"/>
+<rect x="70" y="1277" width="1360" height="5" rx="2" fill="#e0e7ef" stroke="none" stroke-width="1.5"/>
+<rect x="70" y="1277" width="730" height="5" rx="2" fill="#a5b4c7" stroke="none" stroke-width="1.5"/>
+<rect x="900" y="849" width="535" height="430" rx="12" fill="#ced7e4" stroke="none" stroke-width="1.5"/>
+<rect x="895" y="843" width="535" height="430" rx="12" fill="#ffffff" stroke="#9eb5d2" stroke-width="2"/>
+<text x="917" y="877" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" xml:space="preserve">View settings</text>
+<rect x="1350" y="855" width="58" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1379.0" y="878" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">Close</text>
+<line x1="915" y1="894" x2="1410" y2="894" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="919" y="924" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">Components</text>
+<text x="1170" y="924" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="600" text-anchor="start" xml:space="preserve">Message tags</text>
+<rect x="920" y="944" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 953 L 928 957 L 934 949" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="959" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">file</text>
+<rect x="920" y="972" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 981 L 928 985 L 934 977" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="987" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">line</text>
+<rect x="920" y="1000" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 1009 L 928 1013 L 934 1005" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="1015" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">hs</text>
+<rect x="920" y="1028" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 1037 L 928 1041 L 934 1033" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="1043" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">ts</text>
+<rect x="920" y="1056" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 1065 L 928 1069 L 934 1061" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="1071" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">id</text>
+<rect x="920" y="1084" width="18" height="18" rx="3" fill="#ffffff" stroke="#a4b1c3" stroke-width="1.5"/>
+<text x="949" y="1099" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">prefix</text>
+<rect x="920" y="1112" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 1121 L 928 1125 L 934 1117" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="1127" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">msg</text>
+<rect x="920" y="1140" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 1149 L 928 1153 L 934 1145" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="1155" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">tag</text>
+<rect x="920" y="1168" width="18" height="18" rx="3" fill="#ffffff" stroke="#a4b1c3" stroke-width="1.5"/>
+<text x="949" y="1183" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">postfix</text>
+<rect x="1171" y="944" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 1175 953 L 1179 957 L 1185 949" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1200" y="959" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">INFO</text>
+<rect x="1171" y="972" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 1175 981 L 1179 985 L 1185 977" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1200" y="987" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">DBG</text>
+<rect x="1171" y="1000" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 1175 1009 L 1179 1013 L 1185 1005" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1200" y="1015" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">ERROR</text>
+<rect x="1171" y="1028" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 1175 1037 L 1179 1041 L 1185 1033" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1200" y="1043" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">SENSOR</text>
+<text x="1171" y="1073" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" xml:space="preserve">SENSOR: CLI-defined</text>
+<rect x="1171" y="1093" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 1175 1102 L 1179 1106 L 1185 1098" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1200" y="1108" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Colors from tags</text>
+<text x="1171" y="1136" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Font size</text>
+<rect x="1171" y="1147" width="207" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1274.5" y="1170" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">−    14 px    +</text>
+<text x="1171" y="1209" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" xml:space="preserve">Line padding</text>
+<rect x="1171" y="1220" width="207" height="34" rx="7" fill="#ffffff" stroke="#ccd6e3" stroke-width="1.5"/>
+<text x="1274.5" y="1243" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" xml:space="preserve">−     2 px    +</text>
+<text x="920" y="1218" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" xml:space="preserve">Drag headers to reorder.</text>
+<rect x="920" y="1236" width="18" height="18" rx="3" fill="#2467b7" stroke="#2467b7" stroke-width="1.5"/>
+<path d="M 924 1245 L 928 1249 L 934 1241" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="949" y="1251" fill="#18283e" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" xml:space="preserve">Row separator lines</text>
+<text x="52" y="1340" fill="#53657c" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" xml:space="preserve">Reorder by dragging a header. Resize at its edge. Width zero hides a component without losing access to it.</text>
+</svg>

@@ -337,7 +337,7 @@ source scripts/_116_test_tool_plan.sh
 trice_find_go() { echo "$PWD/bin/go"; }
 trice_find_node() { echo "$PWD/bin/node"; }
 trice_plan_npm() {
-  trice_plan_row markdownlint-cli "$TRICE_TOOL_MARKDOWNLINT_VERSION" missing install locked temp/tools 24 80
+  trice_plan_row markdownlint-cli 1.2.3 missing install locked temp/tools 24 80
 }
 
 ensure_native_report_tool() { test -s "$TRICE_PLAN_FILE"; }
@@ -361,12 +361,19 @@ prepare_pinned_native_tools() {
 // process, before any browser installer can set or change its destination.
 func TestBrowserPlanUsesCheckoutCache(t *testing.T) {
 	root := scriptFixture(t)
+	writeFixture(t, root, "scripts/testcheck/package.json", "{}\n")
 	writeFixture(t, root, "scripts/testcheck/package-lock.json", "{}\n")
 	writeFixture(t, root, "bin/node", `#!/bin/sh
 echo "$PUPPETEER_CACHE_DIR" > discovered-cache
-if [ "$2" = inspect ]; then
-  printf 'md-to-pdf\t5.2.5\t5.2.5\treuse\t%s\n' "$PWD/global"
-else echo browser-present; fi
+case "$2" in
+  pins) printf '1.2.3\t4.5.6\t7.8.9\n' ;;
+  inspect)
+    [ "$5 $6 $7" = '1.2.3 4.5.6 7.8.9' ] || exit 91
+    printf 'md-to-pdf\t%s\t%s\treuse\t%s\n' "$6" "$6" "$PWD/global"
+    ;;
+  browser) echo browser-present ;;
+  *) exit 92 ;;
+esac
 `)
 	writeFixture(t, root, "bin/npm", "#!/bin/sh\nexit 1\n")
 	out, err := runFixture(t, root, `source scripts/_105_setup_test_tools.sh
@@ -381,6 +388,33 @@ trice_plan_npm`, nil)
 	require.NoError(t, err)
 	assert.True(t, strings.HasSuffix(strings.TrimSpace(string(cache)), "/temp/tools/puppeteer"), string(cache))
 	assert.NoDirExists(t, filepath.Join(root, "temp", "tools"))
+}
+
+// TestNpmPlanReadsManifest checks that a Dependabot-style pin change reaches
+// discovery and that preparation rejects changes made after a plan was shown.
+func TestNpmPlanReadsManifest(t *testing.T) {
+	root := scriptFixture(t)
+	writeFixture(t, root, "scripts/testcheck/package.json", `{"dependencies":{"markdownlint-cli":"1.2.3","md-to-pdf":"4.5.6","puppeteer":"7.8.9"}}`)
+	writeFixture(t, root, "scripts/testcheck/package-lock.json", "{}\n")
+	out, err := runFixture(t, root, `source scripts/_105_setup_test_tools.sh
+TRICE_PLAN_FILE="$PWD/plan.tsv"
+TRICE_PLAN_SCOPE=native
+TRICE_PLAN_NODE="$(command -v node)" || exit 91
+trice_plan_npm || exit 92
+awk -F '\t' '{print $1 "=" $2}' "$TRICE_TEST_NPM_PLAN"
+printf 'changed after planning\n' >> scripts/testcheck/package-lock.json
+prepare_selected_npm_tools
+`, map[string]string{"CI": "true"})
+	require.Error(t, err, out)
+	assert.Contains(t, out, "markdownlint-cli=1.2.3")
+	assert.Contains(t, out, "md-to-pdf=4.5.6")
+	assert.Contains(t, out, "puppeteer=7.8.9")
+	assert.Contains(t, out, "npm manifest or lockfile changed since startup")
+
+	writeFixture(t, root, "scripts/testcheck/package.json", `{"dependencies":{"markdownlint-cli":"1.2.3","md-to-pdf":"4.5.6","puppeteer":"^7.8.9"}}`)
+	out, err = runFixture(t, root, "node scripts/_118_test_npm_tools.cjs pins", nil)
+	require.Error(t, err, out)
+	assert.Contains(t, out, `must pin puppeteer to an exact version (found "^7.8.9")`)
 }
 
 // TestToolPlanConsentAndSpace executes the startup boundary without calling an
@@ -484,9 +518,9 @@ trice_find_go() { printf '%s/bin/go\n' "$PWD"; }
 trice_find_bundle() { printf '%s/complete-compiler\n' "$PWD"; }
 trice_bundle_complete() { return 0; }
 trice_plan_npm() {
-  trice_plan_row markdownlint-cli "$TRICE_TOOL_MARKDOWNLINT_VERSION" "$TRICE_TOOL_MARKDOWNLINT_VERSION" reuse available temp/tools 0 0
-  trice_plan_row md-to-pdf "$TRICE_TOOL_MD_TO_PDF_VERSION" "$TRICE_TOOL_MD_TO_PDF_VERSION" reuse available temp/tools 0 0
-  trice_plan_row puppeteer "$TRICE_TOOL_PUPPETEER_VERSION" "$TRICE_TOOL_PUPPETEER_VERSION" reuse available temp/tools 0 0
+  trice_plan_row markdownlint-cli 1.2.3 1.2.3 reuse available temp/tools 0 0
+  trice_plan_row md-to-pdf 4.5.6 4.5.6 reuse available temp/tools 0 0
+  trice_plan_row puppeteer 7.8.9 7.8.9 reuse available temp/tools 0 0
 }
 trice_test_tool_plan native || exit $?
 trice_test_tool_plan native || exit $?
@@ -828,6 +862,9 @@ pkg(brokenRoot,'markdownlint-cli','0.50.0');
 const brokenRenderer = pkg(brokenRoot,'md-to-pdf','5.2.5');
 pkg(brokenRoot,'puppeteer','25.16.0');
 pkg(brokenRenderer,'puppeteer','99.0.0');
+let rejected = '';
+helper.inspect([brokenRoot,''],versions,{write(line) { rejected += line; }});
+assert.match(rejected, /resolves Puppeteer 99\.0\.0, expected 25\.16\.0/);
 pkg(cache,'md-to-pdf','5.2.5');
 pkg(cache,'puppeteer','25.16.0');
 fs.writeFileSync(path.join(cache,'.ready'),'cache');
@@ -843,11 +880,16 @@ assert.ok(inventory.includes('md-to-pdf\t5.2.5\t5.2.5\n'));
 assert.ok(inventory.includes('puppeteer\t99.0.0\t25.16.0\n'));
 const full = JSON.parse(fs.readFileSync('scripts/testcheck/package-lock.json','utf8'));
 const markdown = helper.subsetLock(full,['markdownlint-cli']);
-assert.equal(markdown.packages[''].dependencies['markdownlint-cli'],'0.50.0');
+assert.equal(markdown.packages[''].dependencies['markdownlint-cli'],full.packages[''].dependencies['markdownlint-cli']);
 assert.ok(!markdown.packages['node_modules/md-to-pdf']);
 assert.ok(!markdown.packages['node_modules/puppeteer']);
 const pdf = helper.subsetLock(full,['md-to-pdf','puppeteer']);
-assert.equal(pdf.packages['node_modules/puppeteer'].version,'25.16.0');
+assert.deepEqual(pdf.packages[''].dependencies, {
+  'md-to-pdf': full.packages[''].dependencies['md-to-pdf'],
+  puppeteer: full.packages[''].dependencies.puppeteer,
+});
+assert.ok(pdf.packages['node_modules/md-to-pdf']);
+assert.ok(pdf.packages['node_modules/puppeteer']);
 assert.ok(!pdf.packages['node_modules/markdownlint-cli']);
 // Every retained package preserves the exact original integrity and resolution.
 for(const [name,pkg] of Object.entries(pdf.packages)) if(name) assert.deepEqual(pkg,full.packages[name]);
