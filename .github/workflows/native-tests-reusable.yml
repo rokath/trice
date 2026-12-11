@@ -85,6 +85,18 @@ jobs:
               # testAll prepares one verified GCC/Clang/MinGW bundle when the
               # installed frontends do not pass the complete runtime probes.
               make --version
+              # Runner image updates can remove Info-ZIP from Git Bash's PATH.
+              # Supply the existing unzip prerequisite only when needed.
+              if ! command -v unzip >/dev/null 2>&1; then
+                if ! choco install unzip --version=6.0.0.20250209 --yes --no-progress; then
+                  echo '::error::Windows native setup: Chocolatey could not install unzip 6.0.0.20250209.'
+                  exit 1
+                fi
+              fi
+              if ! unzip -v; then
+                echo '::error::Windows native setup: unzip is unavailable on Git Bash PATH or could not start.'
+                exit 1
+              fi
               ;;
           esac
       - name: Prepare prebuilt LLVM on Intel macOS
