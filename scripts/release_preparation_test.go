@@ -823,8 +823,41 @@ func TestScriptWorkflowPreparesWindowsUnzip(t *testing.T) {
 	t.Fatal("script test step is missing")
 }
 
-// testWindowsUnzipPreparation exercises identical prerequisite behavior in
-// both workflows without installing tools or using the host's unzip command.
+// TestWindowsArchiveWorkflowsPrepareUnzip verifies that both archive jobs
+// supply unzip before Node opens the target-source archive.
+func TestWindowsArchiveWorkflowsPrepareUnzip(t *testing.T) {
+	for _, entry := range []struct{ file, job string }{
+		{"install-checks.yml", "install-check-windows"},
+		{"release-audit.yml", "audit-windows"},
+	} {
+		t.Run(entry.file, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", entry.file))
+			require.NoError(t, err)
+			var workflow struct {
+				Jobs map[string]struct {
+					Steps []struct{ Name, Run string }
+				}
+			}
+			require.NoError(t, yaml.Unmarshal(data, &workflow))
+			var prepare string
+			for _, step := range workflow.Jobs[entry.job].Steps {
+				if step.Name == "Prepare Windows unzip" {
+					prepare = step.Run
+				}
+				if strings.Contains(step.Run, "_615_verify_release_features.cjs") {
+					require.NotEmpty(t, prepare, "prepare unzip before running the release feature checker")
+					assert.Contains(t, prepare, "spawnSync('unzip', ['-v']")
+					testWindowsUnzipPreparation(t, prepare, false)
+					return
+				}
+			}
+			t.Fatal("Windows release feature check is missing")
+		})
+	}
+}
+
+// testWindowsUnzipPreparation exercises the prerequisite behavior without
+// installing tools or using the host's unzip command.
 func testWindowsUnzipPreparation(t *testing.T, prepare string, wantMake bool) {
 	t.Helper()
 	for _, tc := range []struct {
@@ -857,6 +890,12 @@ choco() {
 unzip() {
   printf 'unzip %s\n' "$*"
   [ "$*" = -v ] && [ "$FIXTURE_UNZIP_STATE" = ready ]
+}
+node() {
+  case "$1:$2" in
+    -e:*"spawnSync('unzip', ['-v']"*) unzip -v ;;
+    *) printf 'unexpected Node probe: %s\n' "$*" >&2; return 75 ;;
+  esac
 }
 `
 			out, err := runFixture(t, t.TempDir(), fixture+prepare, map[string]string{
