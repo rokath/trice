@@ -4,7 +4,7 @@ name: Future tool compatibility
 on:
   workflow_dispatch:
   schedule:
-    - cron: '15 6 * * 1'
+    - cron: '15 6 1 * *' # First day of each month at 06:15 UTC.
 
 permissions:
   contents: read

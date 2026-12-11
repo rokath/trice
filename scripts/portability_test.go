@@ -358,6 +358,7 @@ func TestPinnedToolOverview(t *testing.T) {
 		t.Run(platform, func(t *testing.T) {
 			root := scriptFixture(t)
 			writeFixture(t, root, "bin/uname", "#!/bin/sh\necho '"+platform+"'\n")
+			writeFixture(t, root, "bin/node", "#!/bin/sh\n[ \"$2\" = pins ] || exit 91\nprintf '1.2.3\\t4.5.6\\t7.8.9\\n'\n")
 			out, err := runFixture(t, root, `source scripts/_105_setup_test_tools.sh
 # Distinct versions prove that the overview reads configuration rather than
 # copying today's pinned values into its display code.
@@ -377,6 +378,8 @@ print_pinned_test_tools
 			assert.Equal(t, 2, strings.Count(out, "Pinned tool versions for this checkout:"))
 			assert.Contains(t, out, "Go 90.1.2")
 			assert.Contains(t, out, "jq 98.1.2")
+			assert.Contains(t, out, "markdownlint 1.2.3")
+			assert.Contains(t, out, "md-to-pdf 4.5.6; Puppeteer 7.8.9")
 			switch platform {
 			case "Linux":
 				assert.Contains(t, out, "GCC/G++ 91.1.2; Clang/Clang++/clangd 92.1.2")
@@ -3839,7 +3842,9 @@ func TestManualPDFGenerationPreservesBookIdentity(t *testing.T) {
 				}
 				writeFixture(t, root, "docs/"+manual+".pdf", "previous "+manual)
 			}
-			writeFixture(t, root, "bin/node", "#!/bin/sh\necho v26.12.1\n")
+			writeFixture(t, root, "bin/node", `#!/bin/sh
+if [ "${2:-}" = pins ]; then printf '1.2.3\t4.5.6\t7.8.9\n'; else echo v26.12.1; fi
+`)
 			writeFixture(t, root, "bin/npm", "#!/bin/sh\necho fixture-npm\n")
 			writeFixture(t, root, "bin/stitchmd", `#!/bin/sh
 if [ "$1" = -version ]; then
@@ -3963,6 +3968,7 @@ printf 'rendered %s\n' "$manual" > "${manual%.md}.pdf"
 				assert.NoError(t, err, out)
 				calls, readErr := os.ReadFile(filepath.Join(root, "renderer-calls.txt"))
 				assert.NoError(t, readErr)
+				assert.Contains(t, string(calls), "--package=md-to-pdf@4.5.6 --package=puppeteer@7.8.9")
 				assert.Contains(t, string(calls), "--config-file scripts/_manual_pdf_config.cjs", "the renderer must apply portable links and visible contents")
 				for _, manual := range []string{"TriceUserManual", "TriceReferenceManual"} {
 					data, readErr := os.ReadFile(filepath.Join(root, "docs", manual+".pdf"))
@@ -4297,13 +4303,19 @@ assert.equal(fs.readFileSync(imageFixture, 'utf8'), imageHTML, 'planning never r
 console.log('PASS: README order, cleanup, sources, code, comments, images, anchors, EPUB guide and rejected broken inputs');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 `)
-	command := "npx --offline -y --package=md-to-pdf@5.2.5 --package=puppeteer@25.16.0 -c 'node check.cjs'"
+	command := "node check.cjs"
 	environment := map[string]string{}
 	if tools := os.Getenv("TRICE_TEST_NPM_DIR"); tools != "" {
 		// Native runs use the checked-in npm lock without depending on a
 		// pre-existing npx cache or performing HTTP during the actual test.
-		command = "node check.cjs"
 		environment["NODE_PATH"] = filepath.Join(tools, "node_modules")
+	} else {
+		data, err := os.ReadFile("testcheck/package.json")
+		require.NoError(t, err)
+		writeFixture(t, root, "scripts/testcheck/package.json", string(data))
+		command = `source scripts/_105_setup_test_tools.sh
+trice_read_npm_pins || exit $?
+npx --offline -y --package="md-to-pdf@$TRICE_TOOL_MD_TO_PDF_VERSION" --package="puppeteer@$TRICE_TOOL_PUPPETEER_VERSION" -c 'node check.cjs'`
 	}
 	out, err := runFixture(t, root, command, environment)
 	if err != nil && (strings.Contains(out, "ENOTCACHED") || strings.Contains(out, "cache mode is 'only-if-cached'")) {

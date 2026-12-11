@@ -413,6 +413,21 @@ jobs:
             throw 'decoded smoke output did not contain Hello!'
           }
 
+      - name: Prepare Windows unzip
+        shell: bash
+        run: |
+          # The release feature checker opens the target-source ZIP from Node.
+          if ! command -v unzip >/dev/null 2>&1; then
+            if ! choco install unzip --version=6.0.0.20250209 --yes --no-progress; then
+              echo '::error::Windows archive setup: Chocolatey could not install unzip 6.0.0.20250209.'
+              exit 1
+            fi
+          fi
+          if ! node -e "const result = require('node:child_process').spawnSync('unzip', ['-v'], {stdio: 'inherit'}); if (result.error) console.error(result.error.message); process.exitCode = result.status === 0 ? 0 : 1;"; then
+            echo '::error::Windows archive setup: unzip is unavailable on Git Bash PATH or could not start from Node.'
+            exit 1
+          fi
+
       - name: Verify shipped Bind CE and structured logging
         shell: bash
         run: |
