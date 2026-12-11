@@ -30,6 +30,21 @@ jobs:
         with:
           go-version: stable
           check-latest: true
+      - name: Prepare Windows unzip
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          # EPUB checks and tool-plan fixtures require real Info-ZIP even
+          # when a Windows runner image no longer includes it on PATH.
+          if ! command -v unzip >/dev/null 2>&1; then
+            if ! choco install unzip --version=6.0.0.20250209 --yes --no-progress; then
+              echo '::error::Windows script setup: Chocolatey could not install unzip 6.0.0.20250209.'
+              exit 1
+            fi
+          fi
+          if ! unzip -v; then
+            echo '::error::Windows script setup: unzip is unavailable on Git Bash PATH or could not start.'
+            exit 1
+          fi
       - name: Test scripts on the native OS
         # These tests use disposable fixtures, including mocked installations.
         # Never invoke the complete compiler/firmware matrix in this job.

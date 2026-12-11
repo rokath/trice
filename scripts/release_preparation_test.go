@@ -791,11 +791,48 @@ func TestNativeWorkflowPreparesEPUBConverter(t *testing.T) {
 // check without using the local unzip, Chocolatey installation or network.
 func TestNativeWorkflowPreparesWindowsUnzip(t *testing.T) {
 	prepare := workflowShellStep(t, "native-tests-reusable.yml", "Prepare native system prerequisites")
+	testWindowsUnzipPreparation(t, prepare, true)
+}
+
+// TestScriptWorkflowPreparesWindowsUnzip keeps the real EPUB and tool-plan
+// tests independent of runner images that no longer supply Info-ZIP.
+func TestScriptWorkflowPreparesWindowsUnzip(t *testing.T) {
+	data, err := os.ReadFile("../.github/workflows/script-portability.yml")
+	require.NoError(t, err)
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct {
+				Name, If, Run string
+			}
+		}
+	}
+	require.NoError(t, yaml.Unmarshal(data, &workflow))
+	// Provision only Windows, before any script tests can depend on unzip.
+	prepared := false
+	for _, step := range workflow.Jobs["scripts"].Steps {
+		if step.Name == "Prepare Windows unzip" {
+			assert.Equal(t, "${{ runner.os == 'Windows' }}", step.If)
+			testWindowsUnzipPreparation(t, step.Run, false)
+			prepared = true
+		}
+		if step.Name == "Test scripts on the native OS" {
+			require.True(t, prepared, "prepare Windows unzip before running the script tests")
+			return
+		}
+	}
+	t.Fatal("script test step is missing")
+}
+
+// testWindowsUnzipPreparation exercises identical prerequisite behavior in
+// both workflows without installing tools or using the host's unzip command.
+func testWindowsUnzipPreparation(t *testing.T, prepare string, wantMake bool) {
+	t.Helper()
 	for _, tc := range []struct {
 		name, state, failure string
 		installs             bool
 	}{
 		{name: "reuse_available_unzip", state: "ready"},
+		{name: "available_command_fails", state: "broken", failure: "unzip is unavailable on Git Bash PATH"},
 		{name: "install_missing_unzip", state: "missing", installs: true},
 		{name: "package_install_fails", state: "install-fails", installs: true, failure: "Chocolatey could not install unzip"},
 		{name: "installed_command_is_unavailable", state: "still-missing", installs: true, failure: "unzip is unavailable on Git Bash PATH"},
@@ -806,14 +843,15 @@ func TestNativeWorkflowPreparesWindowsUnzip(t *testing.T) {
 make() { printf 'make %s\n' "$*"; }
 command() {
   if [ "$*" != '-v unzip' ]; then printf 'unexpected probe: %s\n' "$*" >&2; return 100; fi
-  [ "$FIXTURE_UNZIP_STATE" = ready ]
+  [ "$FIXTURE_UNZIP_STATE" = ready ] || [ "$FIXTURE_UNZIP_STATE" = broken ]
 }
 choco() {
   printf 'choco %s\n' "$*"
   case "$FIXTURE_UNZIP_STATE" in
     missing) FIXTURE_UNZIP_STATE=ready ;;
     still-missing) ;;
-    *) return 73 ;;
+    install-fails) printf 'fixture package installation failed\n' >&2; return 73 ;;
+    *) printf 'unexpected choco state: %s\n' "$FIXTURE_UNZIP_STATE" >&2; return 74 ;;
   esac
 }
 unzip() {
@@ -824,7 +862,9 @@ unzip() {
 			out, err := runFixture(t, t.TempDir(), fixture+prepare, map[string]string{
 				"RUNNER_OS": "Windows", "FIXTURE_UNZIP_STATE": tc.state,
 			})
-			assert.Contains(t, out, "make --version")
+			if wantMake {
+				assert.Contains(t, out, "make --version")
+			}
 			if tc.installs {
 				assert.Contains(t, out, "choco install unzip --version=6.0.0.20250209 --yes --no-progress")
 			} else {
