@@ -349,6 +349,8 @@ Die Gruppierung arbeitet auf dem nativen effektiven Meldungstext, einschließlic
 
 Die vorhandene native Escape-Aufbereitung, etwa `DecodeDisplayEscapes`, wird vor dieser Gruppierung genau einmal berücksichtigt. Der übertragene Anzeigetext enthält danach echte Steuerzeichen beziehungsweise ausdrücklich literalen Text. Der Browser führt keine zweite Escape-Auflösung aus. Beispiele mit einem literalen Backslash beziehen sich auf diesen bereits aufbereiteten Text und nicht auf eine noch auszuwertende C-Formatzeichenfolge oder JSON-Transportkodierung. [CODE-LINES]
 
+>Die Farbsteuerungsinformation ist in den Tags wie zB "msg:". Da Teo eigene Farben verwenden darf spielen doch die Farbcodes in lineTransformerANSI.go keine Rolle, oder wie ist das gemeint? Etwa nur Backslash n oder so?
+
 Diese Regel ist eine neue Browsergruppierung. Der heutige Line Composer schließt bei jedem LF eine Terminalzeile; sein unverändertes Verhalten wird für die TEO-Tabelle ausdrücklich nicht behauptet. Die Terminalausgabe behält ihre bisherige Zusammensetzung. [CODE-LINES]
 
 **Abschluss-LF:** Genau der letzte LF eines abgeschlossenen Blocks dient als Blockabschluss und erzeugt keine zusätzliche leere Anzeigezeile. Weitere LF bleiben sichtbar. Ein leerer ausgewählter Inhalt hat mindestens eine Textzeile.
@@ -365,6 +367,8 @@ Diese Regel ist eine neue Browsergruppierung. Der heutige Line Composer schließ
 | Die beiden Zeichen `\` und `n` im Nutztext | Kein zusätzlicher Zeilenumbruch. |
 
 Die Anwendung muss letzte leere Textzeilen ausdrücklich erhalten; ein HTML-Element, das einen abschließenden LF optisch verschluckt, erfüllt diese Regel nicht. Der gespeicherte Ereignistext bleibt unverändert. Entfernt wird nur die zusätzliche Anzeigehöhe für den einen strukturellen Blockabschluss.
+
+>Es gibt den CLI Switch -addNL, den manche User verwenden. Das darf nicht vergessen werden.
 
 ### 5.5. <a id="tagprojektion-innerhalb-eines-blocks"></a>Tagprojektion innerhalb eines Blocks
 
@@ -383,6 +387,8 @@ Blockzuordnung und strukturelle LF werden aus dem ungefilterten Strom bestimmt. 
 
 Ein reiner LF-Beitrag bleibt als Ereignis mit Tag bekannt. Seine Auswahl kann daher eine beabsichtigte Leerzeile erzeugen, auch wenn kein druckbares Zeichen übrig bleibt. Reine Struktur ohne irgendein ausgewähltes Ereignis erzeugt dagegen keinen leeren Geisterblock.
 
+> Bitte mit Beispiel illustrieren.
+
 Die Regel zu internen LF ist eine ausdrücklich überprüfbare Entwurfsentscheidung. Sie konkretisiert die bisherige Vorgabe, durch Filterung keine getrennten Inhalte zusammenzukleben; sie ist keine bereits vorhandene Implementierung.
 
 ### 5.6. <a id="metadaten-gemischter-blöcke"></a>Metadaten gemischter Blöcke
@@ -390,6 +396,8 @@ Die Regel zu internen LF ist eine ausdrücklich überprüfbare Entwurfsentscheid
 **Entwurfsvorschlag:** Die kompakten Zellen `file`, `line`, `hs`, `ts` und `id` beziehen sich auf das erste aktuell ausgewählte Ereignis des Blocks. Beim Ausblenden dieses Ereignisses wechseln sie zum nächsten ausgewählten Ereignis. Seine bereits erfassten Texte bleiben unverändert.
 
 `msg` erhält alle sichtbaren Beiträge in Reihenfolge. Die `tag`-Zelle zeigt die beteiligten ausgewählten Taganzeigen in der Reihenfolge ihres ersten Auftretens, ohne Duplikate; ein dezenter visueller Separator genügt. Alle Ereignisidentitäten und Metadaten bleiben intern erhalten. Bei gemischter Herkunft soll eine kleine Kennzeichnung beziehungsweise die Detailansicht diese Herkunft nachvollziehbar machen.
+
+> Bitte am Beispiel illustrieren.
 
 **Entwurfsvorschlag für Präfix und Nachspann:** Die vorhandenen allgemeinen CLI-Prefix-/Suffixwerte erscheinen in TEO einmal pro Anzeigeblock und verwenden den gewählten Metadatenbezug. Ihre bisherige Wiederholung je Terminalzeile wird für die mehrzeilige TEO-Zelle nicht übernommen. Alias-/Tagpräfixe innerhalb einer Nachricht bleiben ereignisbezogene Nachrichtenanteile, verschwinden mit deren Auswahl und werden nicht zusätzlich in diese Spalten kopiert. Der Adapter kennzeichnet diesen Geltungsbereich; er wird nicht anhand fertigen Textes geraten.
 
@@ -410,6 +418,8 @@ Blockhöhe  = max(Textzeilen je sichtbarer Zelle, mindestens 1)
 Diese Formel ist eine Layoutvorgabe, kein Ersatz für Messung und Rundung im Browser. Inhalte dürfen nicht überlappen oder vertikal abgeschnitten werden. Text und Metadaten stehen oben; die Schrift wird durch eine größere Zelle nicht gedehnt.
 
 Bei `msg` OFF richtet sich die Höhe nach den übrigen sichtbaren Komponenten. Werden alle Komponenten ausgeschaltet, bleibt ein Hinweis „Keine Komponente sichtbar“ mit Zugang zu den Einstellungen erreichbar; der Datenempfang läuft weiter.
+
+>Wie soll mit strukturierten Daten umgegangen werden? Je Key eine Extra Spalte für die Values?
 
 Kein Soft-Wrap bedeutet nicht feste Zeilenhöhe. Die Virtualisierung muss variable Blockhöhen, nachträglich ergänzte Teil-Logs und Darstellungsänderungen berücksichtigen.
 
@@ -554,7 +564,13 @@ Neue Metadaten nach einem bestehenden TIL-/LI-Reload erhalten eine neue Beschrei
 
 **Entwurfsvorschlag:** HTTP liefert eingebettete statische Dateien und die Anfangsbeschreibung; ein WebSocket liefert gebündelte Ereignisse, Blockaktualisierungen und Status. Es wird zunächst ein Liveprotokoll implementiert. Technische Empfangsbestätigungen dienen nur der Auslieferung an diesen Client und erlauben keine Targetsteuerung.
 
+>Tool Messages, wie invalid cycle Counter etwa durch datenabriss sollte TEO auch geeignet anzeigen können. Im Normalen Datenstrom ist m.E. sinnvoll. Fehlende Komponenten, etwa ist dann keine ID vorhanden, lassen die Felder leer oder füllen sie mit einem Grauschleier.
+
+>Die -stat statistik bräuchte nicht am Ende kommen, sondern könnte live mitgeführt werden, ggf in einer separaten Ansicht. Das sollte noch genauer spezifiziert werden.
+
 Die Dateien sollen über `go:embed` im nativen Binary verfügbar sein. Die Oberfläche benötigt keine externen CDNs, Fonts oder Cloud-Dienste zur Laufzeit. Einfaches HTML, CSS und JavaScript beziehungsweise TypeScript sind ausreichend; ein großes Frontend-Framework ist keine Voraussetzung. [GO-EMBED]
+
+>Was ist mit Go GUI Libs? Ist das ein völlig anderer Ansatz? Bitte kurz die Unterschiede skizzieren, besser als Appendix, denn es hat in dieser Spec wohl keine Relevanz, oder?
 
 Die Darstellung erhält echte LF und Leerzeichen ohne Soft-Wrap, beispielsweise mit dem Verhalten von `white-space: pre`. Darauf allein darf die Behandlung letzter leerer Textzeilen nicht vertrauen; diese ist anhand des RM explizit abzubilden. [WEB-WHITESPACE]
 
@@ -578,6 +594,8 @@ Ein nativer Neustart bekommt eine neue Laufkennung. Eine Wiederverbindung mit de
 
 **Festlegung des Entwurfs:** Ein Browser darf den neuen TEO-Zweig nicht zu einer blockierenden Rückwirkung auf die Erfassung machen. Das bedeutet keine Behauptung, dass sämtliche bisherigen Trice-Ausgänge schon entkoppelt sind; beispielsweise enthält der aktuelle VIS-Pfad synchrone Schreiboperationen. [CODE-VIS]
 
+> Ist es für die einfache Testbarket ratsam einen Steuerkanal in TEO hinain zu haben, der die Mausbedienung emulieren kann? Dass so etwas später ein Userinterface werden könnte ist nicht ausgeschlossen. Wir wollen es jetzt aber einfach halten und nur verfolgen, wenn davon die Tests profitieren.
+
 Der Capture-Schritt ist zeitlich und mengenmäßig begrenzt. Er darf nicht auf einen Browser, HTTP-Write oder eine volle Clientqueue warten. Native Erfassung, Ereignissnapshots, Formatierung und Auslieferung benötigen klar getrennte Verantwortlichkeiten.
 
 Begrenzungen berücksichtigen Ereignisanzahl, Nutzdatenmenge, Blockgröße, Textzeilenanzahl, Clientqueues und Clientanzahl. Nur „maximal so viele Ereignisse“ reicht bei einem einzigen sehr großen Ereignis nicht aus.
@@ -593,6 +611,8 @@ Begrenzungen berücksichtigen Ereignisanzahl, Nutzdatenmenge, Blockgröße, Text
 | Gleichzeitige Browserverbindungen | Zunächst höchstens 8; weitere Verbindungen erhalten einen verständlichen Status. |
 | Freeze | Höchstens eine zusätzliche Momentaufnahme innerhalb derselben Verlaufsgrenzen je View. |
 | Werkzeugdiagnosen | Höchstens 200 Einträge und 256 KiB; Wiederholungen zusammenfassen. |
+
+>Bitte erläutere die Begriffe genauer und begründe die Zahlen. 
 
 Diese Nutzdatengrenzen sind kein zugesichertes Gesamt-RAM-Limit. Indizes, Objektverwaltung, virtuelle Höhen und Transportpuffer sind zusätzlich zu begrenzen und zu messen. Die Werte dürfen vor der Implementierung angepasst werden; Tests verwenden außerdem kleine injizierbare Grenzen.
 
@@ -611,6 +631,8 @@ Ein eingefrorener View betrachtet eine begrenzte unveränderliche Momentaufnahme
 Der Livepuffer läuft weiter. Fortsetzen verwendet den aktuellen verfügbaren Verlauf; zwischenzeitlich verdrängte Daten werden nicht als erhalten behauptet. Ein eingefrorener View erzeugt weder unbeschränkte Rückhaltung im Server noch eine wachsende Browserqueue.
 
 ## 7. <a id="umsetzung-in-ausbaustufen"></a>Umsetzung in Ausbaustufen
+
+>Bitte illustriere mit Beispielen, damit die Verständlichkeit klarer wird.
 
 Die Tabellenreihenfolge beschreibt die Abhängigkeiten. Jede Stufe soll mit einem kleinen prüfbaren Ergebnis abschließen. Die nächste Stufe beginnt erst nach Erfüllung der zugeordneten Kriterien. Vor Beginn des Codes werden die markierten Entwurfsvorschläge der betreffenden Stufe geprüft und als Arbeitsgrundlage festgehalten.
 
