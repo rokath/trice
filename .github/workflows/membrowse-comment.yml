@@ -21,7 +21,7 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - uses: membrowse/membrowse-action/comment-action@6120a4a73aba1449912dd42469cbc11af55e6769 # v1
+      - uses: membrowse/membrowse-action/comment-action@c73e448965169ce09a3e6b022b022e0b2d19a42f # v1
         with:
           api_key: ${{ secrets.MEMBROWSE_API_KEY }}
           commit: ${{ github.event.workflow_run.head_sha }}
