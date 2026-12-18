@@ -5,6 +5,18 @@
 [![Downloads](https://img.shields.io/github/downloads/rokath/trice/total)](./docs/TriceGuide.md#project-resources)
 [![Target library CI](https://github.com/rokath/trice/actions/workflows/trice_lib_ci_full.yml/badge.svg)](./.github/workflows/trice_lib_ci_full.yml)
 
+**Write `printf`-style log calls in C. Your PC formats the text.**
+
+Firmware (C, `rpm = 1500`)        | UART or RTT           | PC (`trice log`)
+--------------------------------- | --------------------- | ------------------
+`trice("Speed = %u rpm\n", rpm);` | ID + `1500` in binary | `Speed = 1500 rpm`
+
+1. [Add the library](docs/TriceUserManual.md#bring-trice-into-your-firmware) to your firmware, [configure UART or RTT](docs/rm/quickstarts.md) and call `trice()`.
+2. Run `trice bind` before compiling. It assigns message IDs and stores the format strings in `til.json`.
+3. Build and flash your firmware. On your PC, run [`trice log`](docs/TriceUserManual.md#decode-the-bytes) from the directory containing `til.json`.
+
+**[Try the PC demo without a board](docs/TriceUserManual.md#see-your-first-log)** — [set up the tools](docs/TriceUserManual.md#get-lib-and-tools), then run `./demo/deferred/run.sh` from the repository root.
+
 <div align="right" markdown="1">
 
 *Hi, I am Trice.*<sup><a href="#note-name">*</a></sup>
@@ -15,21 +27,9 @@
 **Log C-code in 3 or 7 Assembler instructions (< ~16 clocks) per call.**<sup>[1](#note-speed)</sup><br>
 Printf-like calls.<sup>[2](#note-calls)</sup> Compact records.<sup>[3](#note-records)</sup> Even from interrupt handlers.<sup>[4](#note-interrupts)</sup> Compiler-independent.<sup>[5](#note-compiler)</sup> ID-free user code.<sup>[6](#note-ids)</sup> Aliases for legacy code.<sup>[7](#note-aliases)</sup> Flash ~1 KB; no printf lib<sup>[8](#note-memory)</sup>
 
-**[Explore Trice in the Guide](./docs/TriceGuide.md)**
+Trace interrupts, sensor readings and command responses.<sup>[9](#note-commands)</sup> Read the log as text,<sup>[10](#note-text)</sup> work with structured values,<sup>[11](#note-fields)</sup> [save measurements as CSV](docs/rm/visualization.md#save-two-values-as-csv) or plot them live.<sup>[12](#note-plots)</sup>
 
-**[Features at a glance](docs/rm/feature_overview.md)** — capabilities, introduction versions and obsolete features, with links to examples and details.
-
-See the moments that matter: a fleeting interrupt, a changing sensor value, or the response to a command.<sup>[9](#note-commands)</sup> Trice brings them into view while your firmware runs. Read events as text,<sup>[10](#note-text)</sup> work with structured values,<sup>[11](#note-fields)</sup> or watch measurements come alive in a plot.<sup>[12](#note-plots)</sup>
-
-Start with one task:
-
-I want to…                                  | Start here
-------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------
-See a log without a board                   | [First PC log](docs/TriceUserManual.md#see-your-first-log)
-Log from my firmware                        | [Firmware walkthrough](docs/TriceUserManual.md#bring-trice-into-your-firmware), then [choose a transport](docs/rm/quickstarts.md)
-Save measurements for a spreadsheet or plot | [Two values per CSV row](docs/rm/visualization.md#save-two-values-as-csv)
-
-Use the [Guide](docs/TriceGuide.md#entry-points) to find other tasks and the full reference.
+**[Explore Trice in the Guide](docs/TriceGuide.md#entry-points)** · **[Features at a glance](docs/rm/feature_overview.md)**
 
 Before upgrading a 1.x project, read the [migration guide](docs/rm/id_management.md#migrating-1x-scripts-and-projects): format braces, CLI options, tags and generated paths have changed. Keep old captures with their [matching host tool and dictionaries](docs/rm/id_management.md#compatibility-with-firmware-and-host-tool-versions).
 
