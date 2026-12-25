@@ -1,0 +1,11 @@
+url_path,views_total,views_unique
+/rokath/trice,168,80
+/rokath/trice/issues,43,18
+/rokath/trice/discussions,39,4
+/rokath/trice/pulls,30,7
+/rokath/trice/blob/main/docs/TriceUserManual.md,17,16
+/rokath/trice/releases,11,7
+/rokath/trice/tree/main/src,9,7
+/rokath/trice/blob/main/docs/TriceGuide.md,7,6
+/rokath/trice/blob/main/src/trice.c,7,2
+/rokath/trice/blob/main/demo/deferred/main.c,7,1
