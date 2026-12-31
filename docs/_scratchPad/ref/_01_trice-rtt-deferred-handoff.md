@@ -2,7 +2,7 @@
 
 **Datum:** 2026-12-11  
 **Projekt:** https://github.com/rokath/trice  
-**Status:** Vorläufige Codeanalyse; reproduzierbarer Hardwaretest und Prüfung eines konkreten Git-Commits stehen aus.
+**Status:** Codeanalyse an Commit `7a9f9b13` erledigt, siehe [Ergebnis der Codeprüfung](#ergebnis-der-codeprüfung). Fix und Doku umgesetzt. Hardwaretest und automatisierter Regressionstest stehen aus.
 
 ## 1. Ausgangssituation
 
@@ -128,3 +128,32 @@ Die bisherige Schlussfolgerung anhand des aktuellen Trice-Quellcodes und der kon
 Sollverhalten: unabhängige Backpressure der Ausgänge, kein Warten auf einen RTT-Host, möglichst keine unnötigen Kosten auf dem schnellen Direct-Pfad.
 
 **Vorläufiges Fazit:** Der volle RTT-Puffer sollte bei `TRICE_PROTECT=1` nur Direct RTT beeinträchtigen, nicht Deferred UART. Diese Aussage ist noch nicht durch einen konkreten Build oder einen Hardwaretest bestätigt.
+
+## Ergebnis der Codeprüfung
+
+Geprüft am 2026-12-31 an Commit `7a9f9b13` (`src/` unverändert seit `06eed6a7`). Nur Quellcode gelesen; kein Build, kein Test, keine Hardware.
+
+**Ergebnis:** Die Vermutung ist bestätigt. Ein voller oder nicht gelesener RTT-Up-Buffer bremst und blockiert den Deferred-UART-Ausgang weder bei `TRICE_PROTECT=0` noch bei `1`. Bei `1` geht nur die RTT-Kopie verloren; bei `0` überschreibt der 32-Bit-Pfad ungelesene RTT-Daten. In beiden Fällen läuft das Target weiter.
+
+Schritt               | Stelle                                                                  | Befund
+--------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Makrobeginn           | `TRICE_ENTER`, `src/trice.h:567-668`                                    | Ring/Double + `TRICE_PROTECT=1` prüft nur `TriceEnoughSpace()` des Deferred-Puffers; kein RTT-Test vor dem Schreiben. Bei `0` gibt es gar keine Prüfung.
+Platzprüfung Deferred | `TriceEnoughSpace()`, `triceRingBuffer.c:144`, `triceDoubleBuffer.c:58` | Liest nur Deferred-Positionen; Fehlschlag zählt `TriceDeferredOverflowCount` und verwirft den ganzen Trice (beide Ausgänge).
+Makroende             | `TRICE_LEAVE`, `src/trice.h:677-685`                                    | Ruft `TriceNonBlockingDirectWrite()` erst, nachdem der Trice im Deferred-Puffer steht. Kein Rückgabewert, keine Änderung der Schreibposition.
+Kopie für Direct      | `TriceNonBlockingDirectWrite()`, `src/trice.c:859-909`                  | `TRICE_DIRECT32_ALSO`/`TRICE_DIRECT8_ALSO`: XTEA und COBS/TCOBS arbeiten in einem eigenen statischen Puffer; die Deferred-Daten bleiben unverändert.
+RTT 32 Bit            | `TriceDirectWrite32()`, `src/trice.c:655-701`                           | `PROTECT=1`: zu wenig Platz → nichts schreiben, `TriceDirectOverflowCount++`. `PROTECT=0`: `SEGGER_Write_RTT0_NoCheck32` schreibt ohne Prüfung und überschreibt ungelesene Daten.
+RTT 8 Bit             | `TriceWriteDeviceRtt0()`, `src/trice.c:737-767`                         | `PROTECT=1`: wie 32 Bit. `PROTECT=0`: `SEGGER_RTT_WriteNoLock`; mit dem SEGGER-Standard `SEGGER_RTT_MODE_NO_BLOCK_SKIP` wird verworfen, nicht blockiert.
+Deferred-Transfer     | `TriceOutDepth()`, `src/trice.c:1018-1048`                              | Der RTT-Zweig trägt immer `0` bei (Kommentar: RTT läuft ohne Host voll). Nur UARTA/UARTB/CGO können `TriceTransfer()` bremsen.
+
+**Grenzen und Risiken:**
+
+1. **Blockierung nur bei eigener RTT-Konfiguration:** Setzt die Anwendung RTT-Kanal 0 auf `SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL`, blockiert der 8-Bit-Pfad bei `TRICE_PROTECT=0` ohne Host. Trice selbst konfiguriert den Kanal nicht.
+2. **Endlosschleife in `SEGGER_Write_RTT0_NoCheck32` (`src/trice.c:587-593`):** Bei `TRICE_PROTECT=1` prüft die Funktion den Platz ein zweites Mal und hält mit `for (;;)` an, wenn er fehlt. Über `TriceDirectWrite32()` ist das nicht erreichbar, weil dort schon geprüft wurde und der Host Platz nur freigeben kann. Erreichbar wäre es nur, wenn zwischen beiden Prüfungen ein anderer Schreiber Kanal 0 füllt, etwa ein Interrupt-Trice bei leerem Standard-`TRICE_ENTER_CRITICAL_SECTION`. Diese Konfiguration ist ohnehin nicht reentrant. Die zweite Prüfung ist dann ein versteckter Halt auf dem schnellen Pfad.
+3. **Keine Testabdeckung:** Die CGO-Tests decken die Kombinationen `*_di_*_rtt*__de_*_ua` ab, nehmen für RTT aber immer genug Platz an (`src/trice.c:661-662`, `TriceWriteDeviceCgo` statt `SEGGER_RTT_GetAvailWriteSpace`). Ein voller RTT-Puffer wird nirgends simuliert.
+4. **Nach Wiederverbinden:** Mit `PROTECT=1` enthält der RTT-Puffer die Trices bis zum Überlauf, danach fehlen alle verworfenen; neue Trices folgen, sobald der Host liest. Mit `PROTECT=0` und 32 Bit sind die Positionen im RTT-Puffer inkonsistent; der Host muss neu synchronisieren (bei unframed Ausgabe nicht zuverlässig möglich).
+
+**Folgeschritte:**
+
+- **Minimaler Fix — umgesetzt:** Die zweite Platzprüfung mit `for (;;)` in `SEGGER_Write_RTT0_NoCheck32` (`src/trice.c`) ist entfernt, weil der einzige Aufrufer schon prüft. Syntaxprüfung mit `arm-none-eabi-gcc -fsyntax-only` für eine Ring-Buffer-Konfiguration mit Direct RTT32 und Deferred UART bei `TRICE_PROTECT=0` und `1`: PASS. Kein Build, kein Test, keine Hardware.
+- **Doku — umgesetzt:** Abschnitt „Direct RTT plus deferred UART without an RTT host“ in [rtt.md](../../rm/rtt.md).
+- **Regressionstest — zurückgestellt:** Im CGO-Build einen Testschalter für den freien RTT-Platz einführen (nur unter `TRICE_CGO == 1`), dann für Ring- und Double-Buffer mit `PROTECT=1` prüfen: Deferred-Ausgabe vollständig, Direct-Ausgabe leer, `TriceDirectOverflowCount` steigt, `TriceDeferredOverflowCount` bleibt 0.

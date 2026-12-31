@@ -5,7 +5,7 @@
 
 ## Arbeitsbaum
 
-Die folgenden Änderungen sind **nicht committet** (Punkt A1–A4 der Todo-Liste):
+Die folgenden Änderungen (Punkt A1–A4 der Todo-Liste) sind in `100ba1eb`, `614065c8` und `7a9f9b13` committet:
 
 Änderung                     | Dateien
 ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -34,7 +34,7 @@ Es gibt deutlich mehr Spezifikation als Umsetzung. Die Entwürfe sind sorgfälti
 
 Datei                                                                                                                  | Thema                                                        | Stand                                        | Priorität
 ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------- | ---------
-[01_trice-rtt-deferred-handoff.md](ref/01_trice-rtt-deferred-handoff.md)                                               | Voller RTT-Puffer vs. Deferred UART bei `TRICE_PROTECT`      | Codeanalyse, unverifiziert                   | B5
+[_01_trice-rtt-deferred-handoff.md](ref/_01_trice-rtt-deferred-handoff.md)                                             | Voller RTT-Puffer vs. Deferred UART bei `TRICE_PROTECT`      | Erledigt: Analyse, Fix, Doku                 | B5
 [02_scratchPad.md](ref/02_scratchPad.md)                                                                               | Kleine Wünsche: TriceAbc-Skripte, Feature-Liste, -sl/-ce     | Offen                                        | B6, B7
 [03_handsoff_benchmark.md](ref/03_handsoff_benchmark.md)                                                               | Reproduzierbarer Trice-vs-printf-Benchmark                   | Konzept                                      | C8
 [04_handsoff_publications.md](ref/04_handsoff_publications.md)                                                         | Publikationsstrategie, Artikel, Video                        | Konzept, hängt am Benchmark                  | C9
@@ -54,11 +54,13 @@ Datei                                                                           
 
 ## Todo-Liste
 
-**A. Aufräumen** — erledigt, siehe Arbeitsbaum (noch nicht committet).
+Dateien in `ref/`, deren Aufgabe abgearbeitet ist, beginnen mit `_`.
+
+**A. Aufräumen** — erledigt, siehe Arbeitsbaum.
 
 **B. Klein und wirkungsvoll**
 
-5. RTT + Deferred UART verifizieren: Präprozessorpfad für `TRICE_PROTECT=0/1` nachvollziehen, wenn möglich Test mit gefülltem RTT-Puffer, Ergebnis als FAQ dokumentieren. Details: [01_trice-rtt-deferred-handoff.md](ref/01_trice-rtt-deferred-handoff.md).
+5. ~~RTT + Deferred UART verifizieren~~ — erledigt: Kein Einfluss eines vollen RTT-Puffers auf Deferred UART; Halt-Schleife in `SEGGER_Write_RTT0_NoCheck32` entfernt; Doku in [rtt.md](../rm/rtt.md). Regressionstest zurückgestellt. Details: [_01_trice-rtt-deferred-handoff.md](ref/_01_trice-rtt-deferred-handoff.md).
 6. TriceAbc: `.sh`-Skripte kommentieren, im README zeigen, wo die erzeugten `.h`/`.c` liegen.
 7. Feature-Liste für das README sowie `-sl`- und `-ce`-Beispiele (Stichworte in [02_scratchPad.md](ref/02_scratchPad.md)).
 
