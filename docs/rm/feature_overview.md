@@ -23,17 +23,21 @@ Version        | Feature                                                        
 1.2.2          | [Linux packages and Homebrew installation](tool_build_release.md)                                             | Install packaged host tools; the Homebrew tap follows stable releases.
 1.2.0          | [Target-stamp delta columns](stamps.md#target-timestamp-delta-columns)                                        | Display differences between successive target stamps.
 1.2.0          | [Additional compiler and integer-width support](integration_notes.md)                                         | Compile as C++ or for targets with 16-bit integers or no 64-bit integer type.
-1.1.0          | [Macro aliases](legacy_user_code.md)                                                                          | Integrate existing logging macro names with Trice.
+1.1.0          | [Macro aliases](legacy_user_code.md)                                                                          | Integrate existing logging and ASSERT macro names with Trice.
 1.1.0          | [User-defined tags](tags_color_and_weights.md#user-defined-tags-weights-and-colors)                           | Add application tags without rebuilding the host tool; v2 uses `-utag`.
 1.1.0          | [UDP input](cli.md#udp4-input)                                                                                | Receive binary logs from a device over IPv4 UDP.
 1.1.0          | [Epoch timestamp display](stamps.md#target-timestamps-formatting)                                             | Display a 32-bit seconds counter as UTC time with `-ts32 epoch`.
 1.0 or earlier | [ID-based binary logging](overview.md#how-it-works)                                                           | Send an ID and values; the host supplies the format string from the dictionary.
 1.0 or earlier | [Printf-like values](printf_comparison.md)                                                                    | Log integers, floating-point values, runtime strings and buffers.
+1.0 or earlier | [Short target execution time](performance.md)                                                                 | Keep format strings off the target; choose buffer and output mode with measured clock counts.
+1.0 or earlier | [Small code and RAM footprint](memory_usage.md)                                                               | Use no dynamic memory; compare measured sizes of example builds.
+1.0 or earlier | [Persistent ID history](id_management.md#files-ownership-and-history)                                         | Keep old dictionary entries so that older firmware and captures still decode.
 1.0 or earlier | [Direct and deferred output](overview.md#direct-and-deferred-output)                                          | Send records immediately or collect them in ring/double buffers for later transfer.
 1.0 or earlier | [UART and custom byte transports](custom_output.md)                                                           | Use UART or supply a writer for another byte-capable connection or storage.
 1.0 or earlier | [SEGGER RTT](rtt.md)                                                                                          | Read target logs through a debug probe without a dedicated UART.
 1.0 or earlier | [COBS/TCOBS framing](binary_encoding.md#framing---none-or-with-cobs-or-tcobs-encoding)                        | Separate binary packets and recover packet boundaries after an interrupted stream.
 1.0 or earlier | [XTEA encryption](binary_encoding.md#optional-xtea-encryption)                                                | Encrypt binary log data before transfer.
+1.0 or earlier | [Big-endian targets](binary_encoding.md#endianness)                                                           | Log from big-endian MCUs; decode with `-triceEndianness bigEndian`.
 1.0 or earlier | [Target and host timestamps](stamps.md)                                                                       | Show target event timing and host receipt time.
 1.0 or earlier | [Source locations](cli.md#location-information)                                                               | Display the source file and line recorded in the location dictionary.
 1.0 or earlier | [Tag colors and selection](tags_color_and_weights.md)                                                         | Color log messages and select or exclude tags on the host.
