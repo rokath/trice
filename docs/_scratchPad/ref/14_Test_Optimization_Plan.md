@@ -94,8 +94,8 @@ Ausgangsstand vor S1: `wip`, HEAD `2d58d4ea92b56884013ba31259bb6a78592c0445`. Bi
 
 Archivierte Ausgangsbasis sind diese drei ZIPs mit jeweils **412 Dateien**, darunter Zusammenfassung, `results.json`, `steps.tsv`, Go-JSON-/Build-Protokolle, `coverage.out`, **252 PC- und 101 L432-Konfigurationslogs**. Relative Pfade und Originalinhalte sind erhalten. Generierte Quellen, Cache-Inhalte, Binärdateien und Zustandssnapshots sind ausgeschlossen.
 
-Lauf und Archiv                                              | Testzeit     | Vorbereitung | Ergebnis
------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
+Lauf und Archiv                                                 | Testzeit     | Vorbereitung | Ergebnis
+--------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
 [Windows, 2026-11-09](14_test_logs/2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
 [ARM-Mac, 2026-11-09](14_test_logs/2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
 [Debian, 2026-11-10](14_test_logs/2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
@@ -340,19 +340,20 @@ Bei gleich leistungsfähigen, sofort verfügbaren getrennten Runnern wäre der l
 
 ## 8. <a id="anhang-d-entscheidungen-und-fortschritt"></a>Anhang D Entscheidungen und Fortschritt
 
-Punkt                   | Festlegung oder Vorschlag                                         | Status
------------------------ | ----------------------------------------------------------------- | ------------------------------------------------
-Arbeitsgrundlage        | Dieser Plan                                                       | Festgelegt
-Reihenfolge             | Kleiner Stabilisierungsfix und vollständige Läufe vor Optimierung | Vom Nutzer vorgegeben
-S1 CI-Zeitbudget        | full auf Windows/Intel 360 statt 180 Minuten                      | Umgesetzt; fokussierte Prüfungen PASS
-Go-Paketsuche           | Lokale Toolchains und Einwegprojekte vor dem Scan ausschließen    | Korrigiert; Regression und reale Auflistung PASS
-S2 Native Abnahme       | Vollständiger Plan, Wiederherstellung, Race; Intel kalt/warm      | Mac lokal PASS; weitere CI-Nachweise hier offen
-L1 Logablage            | Feste Pfade, Abschluss-ZIP mit Zeit/OS und Konsolenüberblick      | Vorgemerkt; erst nach S2
-P1 Logvergleich         | Drei Archive und aktueller CI-Status ausgewertet                  | Erledigt; Testlandkarte noch offen
-CI Zuschnitt            | Vier feste Gruppen; drei Gruppen als Vergleich                    | Zurückgestellt unter P7
-PR Umfang               | quick zunächst unverändert lassen                                 | Kein Ausbau beauftragt
-Compilerabdeckung       | GCC und Clang zunächst vollständig erhalten                       | Reduktion nur über O1
-Start der Umsetzung     | Nur ausdrücklich beauftragte Stufen bearbeiten                    | S1 freigegeben; weitere Stufen warten
+Punkt               | Festlegung oder Vorschlag                                         | Status
+------------------- | ----------------------------------------------------------------- | ------------------------------------------------
+Arbeitsgrundlage    | Dieser Plan                                                       | Festgelegt
+Reihenfolge         | Kleiner Stabilisierungsfix und vollständige Läufe vor Optimierung | Vom Nutzer vorgegeben
+S1 CI-Zeitbudget    | full auf Windows/Intel 360 statt 180 Minuten                      | Umgesetzt; fokussierte Prüfungen PASS
+Go-Paketsuche       | Lokale Toolchains und Einwegprojekte vor dem Scan ausschließen    | Korrigiert; Regression und reale Auflistung PASS
+S2 Native Abnahme   | Vollständiger Plan, Wiederherstellung, Race; Intel kalt/warm      | Mac lokal PASS; weitere CI-Nachweise hier offen
+L1 Logablage        | Feste Pfade, Abschluss-ZIP mit Zeit/OS und Konsolenüberblick      | Vorgemerkt; erst nach S2
+P1 Logvergleich     | Drei Archive und aktueller CI-Status ausgewertet                  | Erledigt; Testlandkarte noch offen
+CI Zuschnitt        | Vier feste Gruppen; drei Gruppen als Vergleich                    | Zurückgestellt unter P7
+PR Umfang           | quick zunächst unverändert lassen                                 | Kein Ausbau beauftragt
+Compilerabdeckung   | GCC und Clang zunächst vollständig erhalten                       | Reduktion nur über O1
+Start der Umsetzung | Nur ausdrücklich beauftragte Stufen bearbeiten                    | S1 freigegeben; weitere Stufen warten
+Hardware-Tests      | Automatisierte Tests auf echten Boards, z. B. RTT und UART        | Idee aus dem Scratchpad; noch nicht geplant
 
 Nach jeder beauftragten Stufe hier kurz nachtragen: Status und Ergebnis, Entscheidungen, geprüften Commit beziehungsweise Diff, tatsächliche native Prüfungen je Plattform, getrennte Simulationen und noch offene Nachweise. Messungen verschiedener Stufen nicht ungeprüft als addierbare Einsparungen behandeln.
 

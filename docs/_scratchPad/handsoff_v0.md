@@ -35,7 +35,7 @@ Es gibt deutlich mehr Spezifikation als Umsetzung. Die Entwürfe sind sorgfälti
 Datei                                                                                                                  | Thema                                                        | Stand                                        | Priorität
 ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------- | ---------
 [_01_trice-rtt-deferred-handoff.md](ref/_01_trice-rtt-deferred-handoff.md)                                             | Voller RTT-Puffer vs. Deferred UART bei `TRICE_PROTECT`      | Erledigt: Analyse, Fix, Doku                 | B5
-[02_scratchPad.md](ref/02_scratchPad.md)                                                                               | Kleine Wünsche: TriceAbc-Skripte, Feature-Liste, -sl/-ce     | Offen                                        | B6, B7
+[_02_scratchPad.md](ref/_02_scratchPad.md)                                                                             | Kleine Wünsche: TriceAbc-Skripte, Feature-Liste, -sl/-ce     | Erledigt                                     | B6, B7
 [03_handsoff_benchmark.md](ref/03_handsoff_benchmark.md)                                                               | Reproduzierbarer Trice-vs-printf-Benchmark                   | Konzept                                      | C8
 [04_handsoff_publications.md](ref/04_handsoff_publications.md)                                                         | Publikationsstrategie, Artikel, Video                        | Konzept, hängt am Benchmark                  | C9
 [05_handsoff_interfaces_v1.md](ref/05_handsoff_interfaces_v1.md)                                                       | `-out`, `-ctrl`, DS, raw-Fan-out, Migration; §13 Arbeitsplan | Design v1, `-out` existiert noch nicht       | D10
@@ -61,8 +61,8 @@ Dateien in `ref/`, deren Aufgabe abgearbeitet ist, beginnen mit `_`.
 **B. Klein und wirkungsvoll**
 
 5. ~~RTT + Deferred UART verifizieren~~ — erledigt: Kein Einfluss eines vollen RTT-Puffers auf Deferred UART; Halt-Schleife in `SEGGER_Write_RTT0_NoCheck32` entfernt; Doku in [rtt.md](../rm/rtt.md). Regressionstest zurückgestellt. Details: [_01_trice-rtt-deferred-handoff.md](ref/_01_trice-rtt-deferred-handoff.md).
-6. TriceAbc: `.sh`-Skripte kommentieren, im README zeigen, wo die erzeugten `.h`/`.c` liegen.
-7. Feature-Liste für das README sowie `-sl`- und `-ce`-Beispiele (Stichworte in [02_scratchPad.md](ref/02_scratchPad.md)).
+6. ~~TriceAbc-Skripte und -README~~ — erledigt: [ReadMe.md](../../examples/TriceAbc/ReadMe.md) zeigt Schnellstart und alle erzeugten Dateien; `build.sh` und `demo.sh` sind gegliedert.
+7. ~~Feature-Liste, `-sl`/`-ce`-Beispiele~~ — erledigt: Zeilen in [feature_overview.md](../rm/feature_overview.md) ergänzt; Beispiele reichen. Details: [_02_scratchPad.md](ref/_02_scratchPad.md).
 
 **C. Mittel, Außenwirkung**
 
