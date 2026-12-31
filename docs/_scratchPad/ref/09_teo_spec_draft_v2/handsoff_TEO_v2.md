@@ -5,7 +5,6 @@
 **Status:** Entwurf vor der Implementierung. Neue Aufrufe, Datenmodelle und Standards sind Sollverhalten, keine Behauptung bereits vorhandener Funktionen.  
 **Projekt:** [rokath/trice](https://github.com/rokath/trice)  
 **Geprüfter Ausgangsstand:** `wip`, Commit [473e13c91220add6e2b27caff69c6038fa348a8f](https://github.com/rokath/trice/commit/473e13c91220add6e2b27caff69c6038fa348a8f)  
-**Vorgänger:** `handsoff_TLV_draft_v0.1.md`; dieser Entwurf ersetzt dessen fachliche Beschreibung.
 
 <!-- mdtoc -->
 

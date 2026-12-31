@@ -3,7 +3,6 @@
 **Stand:** 17. November 2026 · **Status:** konsolidiertes Nachdenk- und Designdokument **v1**, kein Implementierungsauftrag.  
 **Repository:** <https://github.com/rokath/trice> · **ausgewerteter Dokumentationsbranch:** `wip`, HEAD `f7b819207d7e435159890227b7a5fd360d3ec727` (17.11.2026).  
 **Ist-Angaben:** geprüft gegen `wip`-CLI-Hilfe und Quellcode; **Zukunft-Angaben sind Syntaxvorschläge**, keine existierenden Optionen.  
-**Bezug:** Vollstaendige Uebernahme von `handsoff_interfaces_v0.md` (einschliesslich aller 112 Jetzt/Zukunft-Minitabellen, DS, DLT, VCD, Migration und Arbeitsplan), `handsoff_tlog_schnittstellendesign(1).md` und der relevanten Handoffs aus `wip/docs/_scratchPad/`. Die zusaetzliche Analyse von sechs RAW-Transporten und den Legacy-Eingangsports ist neu in **v1**. **Dieses Dokument ersetzt v0 vollstaendig.**
 
 ## 0. Leseanleitung
 
@@ -1140,9 +1139,9 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **A0** ist der einzige Logger am Target (`COM7`) und ist der RAW-Sender. Auf **PC A** (`192.168.1.10`) laufen daneben **A1 und A2**, zwei voneinander unabhaengige `tlog`-Empfaenger; dies ist der **haeufigste Anwendungsfall**. Auf **PC B** (`192.168.1.20`) laufen **B1 und B2**; auf **PC C** (`192.168.1.21`) laeuft **C1**. Alle drei Rechner seien fuer die LAN-Faelle im selben IPv4-Netz `192.168.1.0/24`. Die Befehle laufen in **getrennten Prozessen/Terminals**.
 
-![Trice RAW fan-out topology (English): PC A with tlog A0, A1 and A2, plus tlog B1, B2 and C1](./trice_raw_fanout_A0_A1_A2.svg)
+![Trice RAW fan-out topology (English): PC A with tlog A0, A1 and A2, plus tlog B1, B2 and C1](./05_trice_raw_fanout_A0_A1_A2.svg)
 
-[Open the original SVG](./trice_raw_fanout_A0_A1_A2.svg) (English labels). Die gestrichelten Pfeile zeigen **moegliche** RAW-Wege; **nicht** jeder der sechs Transporte bedient alle Pfeile.
+[Open the original SVG](./05_trice_raw_fanout_A0_A1_A2.svg) (English labels). Die gestrichelten Pfeile zeigen **moegliche** RAW-Wege; **nicht** jeder der sechs Transporte bedient alle Pfeile.
 
 **Legende:** ✅ = Empfaenger erhaelt RAW-Daten bei den angegebenen Voraussetzungen; ❌ = Empfaenger bekommt mit der gezeigten Kombination **keine** Daten bzw. kann seinen Port nicht oeffnen; ⚠️ = zusaetzliche Netzwerk-/OS-/Socket-Bedingung. Ein negatives Ergebnis bedeutet **nicht**, dass ein UDP- oder TCP-Server einen Client aktiv zurueckweist. Bei UDP gibt es normalerweise gar keine Verbindung/Anmeldung, bei demselben belegten lokalen UDP-Port ggf. nur einen Bind-Fehler.
 
@@ -1514,38 +1513,12 @@ Das Ergaenzen von `-port udp-multicast://...` oder `tcp-listen://...` ist eine *
 
 **Warn- und Entfernungsfolge:** (1) Ersatz implementiert und Tests grün; (2) dokumentierte, funktional aequivalente Beispielkommandos; (3) optionale Hinweise auf neue Syntax ohne warn-spam; (4) formales deprecated ab angekuendigter Version; (5) Entfernung nur in einer späteren, bewusst geplanter Breaking-Version. Keine Termine oder Versionen jetzt erraten. Release Notes, Helptext, Shell Completion, Demos, CI und Windows/macOS/Linux vor jeder Stufe prüfen.
 
-## 11. Ausgewertete `wip/docs/_scratchPad`-Dokumente und Loeschkandidaten
-
-**v1 ersetzt `handsoff_interfaces_v0.md` vollstaendig.** Die neue Eingangsrollen-/Fan-out-Ausarbeitung ergaenzt dessen gesamten Materialbestand. Die Loeschkandidaten der bisherigen drei ueberholten tlog-Handoffs bleiben gleich; die separaten, sehr detaillierten VCD-/Demo-/CI-Arbeiten bleiben aus den unten genannten Gruenden gesondert erhalten.
-
-**Pruefstand:** `wip` HEAD `f7b819207d7e435159890227b7a5fd360d3ec727` vom 17.11.2026; die folgende Einordnung gilt für genau diesen Stand. **Ich habe im Repository nichts verändert oder gelöscht.** Nach Aufnahme dieser Datei in `wip` und Sichtpruefung können veraltete Entwurfs-Handoffs gelöscht werden. Das Entfernen des Dateinamens aus Git ist nicht gleich dem Loeschen seiner Historie.
-
-| Datei in `docs/_scratchPad` | Fachliche Abdeckung hier | Empfehlung zur Löschung |
-|---|---|---|
-| `_handsoff_tlog_CLI_Architektur.md` | TCP/API/ABC, DS, Demo, Altoptionen, historische verworfene Varianten | **Ja**, nach Einpflegen/Review von v1; durch spätere Diskussion überholt |
-| `handsoff_tlog_out.md` | `-out`, DLT-Bridge, per-Sink-Probleme, Migration, Demo, Altflags | **Ja**, nach Review; die alte Forderung nach individuellen -out-Filtern wird hier ausdrücklich verworfen |
-| `handsoff_tlog_schnittstellendesign.md` | letzte verbindliche Grundentscheidungen, Queues, Fehler, DS | **Ja**, nach Review; alle Kernregeln übernommen |
-| `scratchPad.md` | Bifurkations-, ABC- und LabPlot-Demo, historische Nebenaufgaben | **Bedingt**: Schnittstellen- und Demo-Kern ist hier zusammengefasst; nur löschen, wenn Detailpseudocode/GUI-Skizzen nicht als eigenes vollständiges Demo-Lastenheft gebraucht werden |
-| `handsoff_vcd-gtkw_v3.md` | Signalname/Typvereinigung, TIL, Zeitbasis, .gtkw/VCD/Pipe, Test-/MVP-Grenzen | **Bedingt**: technisch integrierter Entwurf; vor Loeschung gegen v3-Definition-of-Done zeilenweise gegenprüfen, da v3 ein detaillierter Implementierungsauftrag ist |
-| `handsoff_benchmark.md` | Benchmark-Thema hier nur als möglicher Folge-Lasttest | **Nein**, eigenes Mess- und Vergleichsvorhaben |
-| `handsoff_publications.md` | Publikationsstrategie nicht Teil des Interface-Redesigns | **Nein**, eigenes Thema |
-| `handsoff_MCU-Simulation.md` | LabWired-Eignung als Demo-Testkontext, nicht in CLI implementiert | **Nein**, eigenständiges Simulator-Handoff |
-| `Test_Optimization_Plan.md` | Test-Infrastruktur als Querschnittsthema, nicht ersetzt | **Nein**, eigener umfassender CI-/Testplan |
-| `Control-API.svg` | schematische Grafik | **Nein**, Medienquelle nicht durch Markdown ersetzt |
-| `test_logs/` | archivierte Laeufe | **Nein**, keine Text-Handoffs, Daten nicht löschen |
-
-**Praktischer Loeschvorschlag:** Erst v1 in einem kleinen Doku-PR aufnehmen; danach die **drei mit „Ja“ markierten** Handsoffs auf `wip` entfallen lassen. `scratchPad.md` und `handsoff_vcd-gtkw_v3.md` erst nach einem ausdrücklichen Review der jeweiligen Detailanhaenge entfernen, nicht rein aufgrund eines ähnlichen Titels. Die uebrigen Dateien bleiben.
-
 ## 12. Quellen und Geltungsbereich
 
 ### Primärquellen auf `wip` (17.11.2026)
 
-- [`_handsoff_tlog_CLI_Architektur.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/_handsoff_tlog_CLI_Architektur.md): historische CLI- und ABC-Entscheidungen, TCP-Kommandoeingang, Demo-Kontext.
-- [`handsoff_tlog_out.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_tlog_out.md): wiederholbares -out, DLT-Bridge, fruehere Filtern-Varianten (durch neuere Entscheidung überholt).
-- [`handsoff_tlog_schnittstellendesign.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_tlog_schnittstellendesign.md): verbindlicher neuester Stand zu einem Port, mehrfach -out/-ctrl, raw, bounded queues, DS.
-- [`handsoff_vcd-gtkw_v3.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_vcd-gtkw_v3.md): VCD/GTKWave-Signalidentitaet, Zeitbasis, Demo, Tests.
-- [`scratchPad.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/scratchPad.md): historische Bifurkationsdemo und offene Nebenideen; überholtes `-tcpListen`.
-- [`handsoff_MCU-Simulation.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_MCU-Simulation.md), [`handsoff_benchmark.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_benchmark.md), [`handsoff_publications.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_publications.md), [`Test_Optimization_Plan.md`](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/Test_Optimization_Plan.md): gesichtet, thematisch getrennt.
+- [`handsoff_vcd-gtkw_v3.md`](06_handsoff_vcd-gtkw_v3.md): VCD/GTKWave-Signalidentitaet, Zeitbasis, Demo, Tests.
+- [`handsoff_MCU-Simulation.md`](12_handsoff_MCU-Simulation.md), [`handsoff_benchmark.md`](03_handsoff_benchmark.md), [`handsoff_publications.md`](04_handsoff_publications.md), [`Test_Optimization_Plan.md`](14_Test_Optimization_Plan.md): gesichtet, thematisch getrennt.
 
 ### Ist-Verifikation aus CLI und Code
 
