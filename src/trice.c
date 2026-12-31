@@ -584,13 +584,8 @@ static void SEGGER_Write_RTT0_NoCheck32(const uint32_t* pData, unsigned NumW) {
 	unsigned WrOff;
 	unsigned RemW;
 
-#if TRICE_PROTECT == 1
-	unsigned space = SEGGER_RTT_GetAvailWriteSpace(0);
-	if (space < NumW << 2) {
-		for (;;)
-			;
-	}
-#endif
+	// No space check here: with TRICE_PROTECT == 1 the only caller TriceDirectWrite32 checks the free space
+	// and drops the message instead. A second check here would only cost time and could halt the target.
 	// Get "to-host" ring buffer.
 	// Access uncached to make sure we see changes made by the J-Link side and all of our changes go into HW directly
 	static SEGGER_RTT_BUFFER_UP* const pRingUp0 = (SEGGER_RTT_BUFFER_UP*)((const char*)&_SEGGER_RTT.aUp[0] + SEGGER_RTT_UNCACHED_OFF);
