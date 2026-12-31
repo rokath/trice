@@ -18,6 +18,16 @@ set -euo pipefail
 #
 # After a successful insert step the script always runs `trice clean` during
 # cleanup of the private copies. Original sources remain unchanged in both modes.
+#
+# Where the files go (all below examples/TriceAbc/build/, ignored by Git):
+#   build/source/            private copies of the sources, with IDs
+#   build/source/NodeLib/    generated nodeAbc.c (dispatch table) and til.c
+#   build/sidecars/          generated ID headers, only with TRICE_ID_WORKFLOW=bind
+#   build/N1_tx ... N9_bi    the nine demo programs
+# The ABC selection header NodeLib/nodeAbc.h is yours: edit it to choose the
+# commands a receiver accepts; the build copies it and never overwrites it.
+#
+# Reading order: settings and helper functions first, then steps 1 to 3.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -157,6 +167,9 @@ esac
 cd "${SCRIPT_DIR}"
 mkdir -p build NodeLib
 
+# ---------------------------------------------------------------------------
+# Step 1: copy the sources and add Trice IDs to the copies
+# ---------------------------------------------------------------------------
 # Recreate only our generated source tree; deleted application files must not
 # survive from an older build. Keep the user-owned ABC selection header intact.
 rm -rf "${SOURCE_DIR}"
@@ -187,6 +200,9 @@ run_trice "$ID_WORKFLOW" \
 
 if [ "$ID_WORKFLOW" = insert ]; then ids_inserted=1; fi
 
+# ---------------------------------------------------------------------------
+# Step 2: generate the ABC dispatch table and the text table
+# ---------------------------------------------------------------------------
 echo "prepare: generate shared NodeLib/nodeAbc.{h,c}"
 (
   cd "${ROOT}"
@@ -213,55 +229,24 @@ for generated_table in til.c nodeAbc.c; do
   fi
 done
 
-COMMON_NODE_SOURCES=("${SOURCE_DIR}/BcSim/BcSim.c" "${SOURCE_DIR}/NodeLib/node.c")
-
-# Only receive-capable nodes need the generated application dispatch table.
-# Library sources are already included by build_node above.
-RX_SOURCES=("${SOURCE_DIR}/NodeLib/nodeAbc.c")
-
-build_node N1_tx \
-  "${SOURCE_DIR}/N1_tx/main.c" \
-  "${COMMON_NODE_SOURCES[@]}"
-
-build_node N2_tx \
-  "${SOURCE_DIR}/N2_tx/main.c" \
-  "${COMMON_NODE_SOURCES[@]}"
-
-build_node N3_bi \
-  "${SOURCE_DIR}/N3_bi/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}"
-
-build_node N4_rx \
-  "${SOURCE_DIR}/N4_rx/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}"
-
-build_node N5_rx \
-  "${SOURCE_DIR}/N5_rx/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}"
-
-build_node N6_rx \
-  "${SOURCE_DIR}/N6_rx/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}" \
-  "${SOURCE_DIR}/NodeLib/til.c"
-
-build_node N7_bi \
-  "${SOURCE_DIR}/N7_bi/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}" \
-  "${SOURCE_DIR}/NodeLib/til.c"
-
-build_node N8_bi \
-  "${SOURCE_DIR}/N8_bi/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}"
-
-build_node N9_bi \
-  "${SOURCE_DIR}/N9_bi/main.c" \
-  "${COMMON_NODE_SOURCES[@]}" \
-  "${RX_SOURCES[@]}"
+# ---------------------------------------------------------------------------
+# Step 3: compile the nine nodes
+# ---------------------------------------------------------------------------
+# Every node gets its own main.c plus the bus simulator and shared node code.
+# The node name tells what else it needs:
+#   *_tx       transmit only: nothing extra
+#   *_rx/*_bi  receive capable: generated dispatch table nodeAbc.c
+#   N6, N7     also print received messages as text: generated til.c
+# Library sources (src/*.c) are added by build_node.
+for node in N1_tx N2_tx N3_bi N4_rx N5_rx N6_rx N7_bi N8_bi N9_bi; do
+  node_sources=("${SOURCE_DIR}/${node}/main.c" "${SOURCE_DIR}/BcSim/BcSim.c" "${SOURCE_DIR}/NodeLib/node.c")
+  case "$node" in
+    *_tx) ;;
+    N6_rx | N7_bi) node_sources+=("${SOURCE_DIR}/NodeLib/nodeAbc.c" "${SOURCE_DIR}/NodeLib/til.c") ;;
+    *) node_sources+=("${SOURCE_DIR}/NodeLib/nodeAbc.c") ;;
+  esac
+  build_node "$node" "${node_sources[@]}"
+done
 
 echo "built TriceAbc demo binaries in examples/TriceAbc/build/"
+echo "generated sources used for this build: examples/TriceAbc/build/source/NodeLib/"
