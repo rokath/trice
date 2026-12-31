@@ -96,6 +96,17 @@ Trice's optimized 32-bit writer directly accesses the RTT control block, so a fu
 * [triceDefaultConfig.h](../../src/triceDefaultConfig.h) automatically loads the selected SEGGER configuration when the RTT backend or RTT lock support is active. It derives all five `TRICE_*` buffer-size and channel-count defaults from those settings, so matching definitions in *triceConfig.h* are unnecessary. Explicit `TRICE_*` values remain supported; a mismatch with *SEGGER_RTT_Conf.h* produces a compiler error. Configure RTT itself in *SEGGER_RTT_Conf.h*, since SEGGER sources read that file independently of Trice.
 * **Possible:** Parallel usage of RTT direct mode with UART deferred mode. You can define `TRICE_UARTA_MIN_ID` and `TRICE_UARTA_MAX_ID` inside triceConfig.h to log only a specific ID range over UARTA in deferred mode for example. ([\#446](https://github.com/rokath/trice/issues/446))
 
+**Direct RTT plus deferred UART without an RTT host:** The UART output keeps running and the target never waits for the host. Each Trice goes into the deferred buffer first and is then copied to RTT, so a full RTT up-buffer affects only that copy.
+
+`TRICE_PROTECT` | Full RTT up-buffer, no host reading                                                      | Deferred UART
+--------------- | ---------------------------------------------------------------------------------------- | -------------
+0               | 32-bit write overwrites unread RTT data; 8-bit write is skipped in SEGGER's default mode | keeps running
+1               | RTT copy is dropped and counted in `TriceDirectOverflowCount` (`TRICE_DIAGNOSTICS == 1`) | keeps running
+
+* Keep RTT channel 0 in a non-blocking mode. With `SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL` and `TRICE_PROTECT == 0`, the 8-bit write waits for a host.
+* A full deferred buffer is different: it drops the whole Trice on both outputs and counts it in `TriceDeferredOverflowCount`.
+* After reconnecting with `TRICE_PROTECT == 1`, new Trices arrive as soon as the host reads; dropped ones are lost.
+
 ## 1. <a id="for-the-impatient-2-possibilities"></a>For the impatient (2 possibilities)
 
 The default SEGGER tools only suport RTT channel 0.
