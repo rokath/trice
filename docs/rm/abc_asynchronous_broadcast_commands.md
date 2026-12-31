@@ -102,7 +102,7 @@ const triceAbc_t triceAbc[] = {
 };
 ```
 
-For real generated results, open the demo's [selection header](../../examples/TriceAbc/NodeLib/nodeAbc.h) and [dispatch table](../../examples/TriceAbc/NodeLib/nodeAbc.c). Its [build script](../../examples/TriceAbc/build.sh) runs Bind when selected with `TRICE_ID_WORKFLOW=bind` and then executes the ABC generator.
+For real generated results, see the demo's [selection header](../../examples/TriceAbc/NodeLib/nodeAbc.h) and run its build: the generated dispatch table is then `examples/TriceAbc/build/source/NodeLib/nodeAbc.c`. The demo's [ReadMe](../../examples/TriceAbc/ReadMe.md) lists all generated files. Its [build script](../../examples/TriceAbc/build.sh) runs Bind when selected with `TRICE_ID_WORKFLOW=bind` and then executes the ABC generator.
 
 4. Implement the selected function in an application source file:
 
@@ -388,17 +388,18 @@ The demo uses `BcSim` as a small byte bus. It transports bytes only; the Trice-s
 The build script demonstrates the full workflow:
 
 ```bash
+# run from the repository root; IDs go into private copies under build/source
 trice insert ...
-trice generate -i ../../demoTIL.json -abc NodeLib/nodeAbc
-trice generate -i ../../demoTIL.json -src . -logC=NodeLib/til.c
+trice generate -i demoTIL.json -abc nodeAbc -genDir examples/TriceAbc/build/source/NodeLib
+trice generate -i demoTIL.json -src examples/TriceAbc/build/source -logC=examples/TriceAbc/build/source/NodeLib/til.c
 ```
 
-It produces:
+It uses and produces:
 
 ```text
-NodeLib/nodeAbc.h   shared user-owned ABC selection header
-NodeLib/nodeAbc.c   shared generated ABC table
-NodeLib/til.c       compact generated log metadata for normal-log resolving
+NodeLib/nodeAbc.h               shared user-owned ABC selection header, copied into build/source
+build/source/NodeLib/nodeAbc.c  shared generated ABC table
+build/source/NodeLib/til.c      compact generated log metadata for normal-log resolving
 ```
 
 The demo nodes have different roles:
