@@ -396,6 +396,8 @@ release:
     when Smart App Control is on: it blocks every unsigned program, see
     [#805](https://github.com/rokath/trice/issues/805). Until signed binaries
     are available, turn Smart App Control off or run the Linux binaries in WSL.
+    Windows code signing via the [SignPath Foundation](https://signpath.org)
+    has been applied for, see the
     [Code signing policy](https://github.com/rokath/trice/blob/main/CODE_SIGNING_POLICY.md)
 
   extra_files:
