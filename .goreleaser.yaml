@@ -392,6 +392,12 @@ release:
 
     `Unblock-File path\to\trice.exe`
 
+    The Windows binaries are not yet code-signed. `Unblock-File` does not help
+    when Smart App Control is on: it blocks every unsigned program, see
+    [#805](https://github.com/rokath/trice/issues/805). Until signed binaries
+    are available, turn Smart App Control off or run the Linux binaries in WSL.
+    [Code signing policy](https://github.com/rokath/trice/blob/main/CODE_SIGNING_POLICY.md)
+
   extra_files:
     - glob: "docs/TriceUserManual.pdf"
       name_template: "TriceUserManual.pdf"

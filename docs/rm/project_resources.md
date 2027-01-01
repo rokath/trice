@@ -40,6 +40,7 @@ Choose a release or a source checkout, then use its matching target sources, hos
 
   The script builds `trice` and `tlog` and prints the installation paths. Use the Go version required by [go.mod](../../go.mod); see [building the host tools](tool_build_release.md#build-trice-tool-from-go-sources) for details.
 - For v2, use a release archive or build a checkout of its tag. Remote `go install github.com/rokath/trice/cmd/trice@v2.0.0` is not supported while the module path has no `/v2` suffix. A local checkout build does not require that suffix.
+- Windows release binaries are not yet code-signed. If Windows blocks `trice.exe` with "An Application Control policy has blocked this file", Smart App Control is on; `Unblock-File` does not help. Until signed binaries are available, turn Smart App Control off or run the Linux binaries in WSL. Serial ports in WSL need [usbipd-win](https://github.com/dorssel/usbipd-win). Status: [#805](https://github.com/rokath/trice/issues/805).
 - The macOS Homebrew tap provides stable releases: `brew install rokath/tap/trice`. For a beta, use its tagged release archive or build from its source checkout. Confirm the installed version rather than assuming it includes the current development checkout.
 
 For the first hardware-free experiment, follow the [User Manual](../TriceUserManual.md#get-lib-and-tools). Its PC examples additionally require a native C compiler. Shell examples use Bash; Windows users can run them in Git Bash with a Windows host compiler. For target integration, choose a [firmware quickstart](quickstarts.md).

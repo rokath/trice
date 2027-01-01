@@ -12,6 +12,18 @@ set -euo pipefail
 #
 # All nodes join before traffic starts. Receivers keep polling until every
 # transmitter has finished and every receiver has drained its requests/replies.
+#
+# Overview of the steps below:
+#   1. Build all nodes with ./build.sh.
+#   2. Remove bus and log files of an earlier run.
+#   3. Start the nine nodes in the background and wait until each one is ready.
+#   4. Signal "start"; wait until the transmitters N1, N2 and N3 are done.
+#   5. Signal "stop"; wait until every receiver has processed its requests.
+#   6. Signal "finish"; wait for all nodes to exit and report any failure.
+# The signals are empty marker files in a private build/demo-start.* folder.
+# Node <name> answers with marker files <name>.ready, .done, .drained or .failed.
+# The helper functions handle console output and these markers; the steps
+# themselves start further down at "./build.sh".
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}"
@@ -50,6 +62,7 @@ console_line() {
   console_unlock
 }
 
+# Step 1: build all nodes.
 ./build.sh
 
 EXE_SUFFIX=""
@@ -57,6 +70,7 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
   MINGW* | MSYS* | CYGWIN*) EXE_SUFFIX=".exe" ;;
 esac
 
+# Step 2: remove bus and log files of an earlier run.
 rm -f abc.bus abc.log
 rm -rf abc.bus.lock
 rm -rf abc.console.lock
@@ -128,6 +142,7 @@ wait_for_node_marker() {
   fi
 }
 
+# Step 3: start all nodes, receivers first, and wait until each one is ready.
 console_line "start: receive-capable nodes"
 for ((index = 0; index < ${#NODES[@]}; index++)); do
   if [ "$index" -eq 7 ]; then console_line "start: transmit-only nodes"; fi
@@ -137,13 +152,15 @@ done
 for ((index = 0; index < ${#NODES[@]}; index++)); do wait_for_node_marker "$index" ready; done
 touch "$TRICE_ABC_START_DIR/start"
 
-# N1, N2 and N3 produce application traffic. N3 continues receiving while its
+# Step 4: N1, N2 and N3 produce application traffic. N3 continues receiving while its
 # completion marker lets the controller wait for the other transmitters.
 for index in 7 8 6; do wait_for_node_marker "$index" "done"; done
+# Step 5: let receivers process the remaining requests.
 touch "$TRICE_ABC_START_DIR/stop"
 for ((index = 0; index < 7; index++)); do wait_for_node_marker "$index" drained; done
 # All receivers have now processed requests and emitted their replies. A final
 # poll after this marker consumes the remaining replies before any receiver exits.
+# Step 6: finish, wait for all nodes and report failures.
 touch "$TRICE_ABC_START_DIR/finish"
 status=0
 for ((index = 0; index < ${#NODE_PIDS[@]}; index++)); do

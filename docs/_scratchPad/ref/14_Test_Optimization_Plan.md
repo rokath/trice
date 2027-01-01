@@ -15,7 +15,6 @@ Zuerst vollständige, fehlerfreie Testläufe auf Windows, Linux und macOS sicher
   - [5.1. Bisherige Ausgangsbefunde](#bisherige-ausgangsbefunde)
   - [5.2. Wichtige Details des Windows Laufs](#wichtige-details-des-windows-laufs)
   - [5.3. Vergleich der drei lokalen Läufe](#vergleich-der-drei-lokalen-läufe)
-  - [5.4. CI-Status und Issue #786](#ci-status-und-issue-786)
 - [6. Anhang B Stufendetails](#anhang-b-stufendetails)
   - [6.1. Stabilisierung vor Optimierung](#stabilisierung-vor-optimierung)
   - [6.2. Logablage und Archivierung vereinfachen](#logablage-und-archivierung-vereinfachen)
@@ -32,7 +31,6 @@ Zuerst vollständige, fehlerfreie Testläufe auf Windows, Linux und macOS sicher
   - [7.1. Bedienung und Pflege begrenzen](#bedienung-und-pflege-begrenzen)
   - [7.2. Verbindliche Grenzen](#verbindliche-grenzen)
 - [8. Anhang D Entscheidungen und Fortschritt](#anhang-d-entscheidungen-und-fortschritt)
-- [9. Anhang E Vollständige ursprüngliche Übergabe](#anhang-e-vollständige-ursprüngliche-übergabe)
 
 <!-- numbering=true min=2 max=4 slug=github anchor=true link=true toc=true bullets=auto -->
 <!-- /mdtoc -->
@@ -57,7 +55,7 @@ Dieser Übergangsfix spart keine Rechenzeit. Er vermeidet zunächst einen größ
 
 Ein gemeinsamer Einstieg und eine zentrale Stufenliste bleiben erhalten. Lokale Standardbedienung und PR-Auswahl `quick` ändern sich durch den Stabilisierungsfix nicht.
 
-Dieser Plan ist die **alleinige Arbeitsgrundlage für diese Optimierungsaufgabe**. Er enthält die vollständige bisherige Übergabe als historischen Text in Anhang E. Die Regeln in [AGENTS.md](../../AGENTS.md) gelten weiterhin.
+Dieser Plan ist die **alleinige Arbeitsgrundlage für diese Optimierungsaufgabe**. Die Regeln in [AGENTS.md](../../../AGENTS.md) gelten weiterhin.
 
 ## 3. <a id="abarbeitungsstufen"></a>Abarbeitungsstufen
 
@@ -96,11 +94,11 @@ Ausgangsstand vor S1: `wip`, HEAD `2d58d4ea92b56884013ba31259bb6a78592c0445`. Bi
 
 Archivierte Ausgangsbasis sind diese drei ZIPs mit jeweils **412 Dateien**, darunter Zusammenfassung, `results.json`, `steps.tsv`, Go-JSON-/Build-Protokolle, `coverage.out`, **252 PC- und 101 L432-Konfigurationslogs**. Relative Pfade und Originalinhalte sind erhalten. Generierte Quellen, Cache-Inhalte, Binärdateien und Zustandssnapshots sind ausgeschlossen.
 
-Lauf und Archiv                                              | Testzeit     | Vorbereitung | Ergebnis
------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
-[Windows, 2026-11-09](test_logs/2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
-[ARM-Mac, 2026-11-09](test_logs/2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
-[Debian, 2026-11-10](test_logs/2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
+Lauf und Archiv                                                 | Testzeit     | Vorbereitung | Ergebnis
+--------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
+[Windows, 2026-11-09](14_test_logs/2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
+[ARM-Mac, 2026-11-09](14_test_logs/2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
+[Debian, 2026-11-10](14_test_logs/2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
 
 Commit-Zuordnung: macOS `3719635e`; Windows `tools.log` nennt `3719635e`, `results.json` nennt `dd15c207`. Beide Commits haben denselben Git-Tree. Debian nennt in beiden Dateien `f713ceab`; `dirty: true`, mit nachgewiesener Änderung dieser Plandatei während des Laufs. Gegenüber `3719635e` unterscheiden sich auch dort nur Changelog und Plan. Die drei Archive sind somit für den getrackten Testcode vergleichbar; Betriebssystem, Compiler, Worker und Cachebedingungen unterscheiden sich weiterhin.
 
@@ -140,7 +138,7 @@ Gleiche Testnamen belegen hier wiederholte Ausführung, aber nicht automatisch i
 
 Zeiten in `hh:mm:ss`. „Test + Vorbereitung“ addiert die beiden gemeldeten Dauern.
 
-Prüfung / Kennzahl               | [Windows 09.11.2026](test_logs/2026-11-09_windows_full.zip) | [Debian 10.11.2026](test_logs/2026-11-10_debian_full.zip) | ARM-Mac 10.11.2026
+Prüfung / Kennzahl               | [Windows 09.11.2026](14_test_logs/2026-11-09_windows_full.zip) | [Debian 10.11.2026](14_test_logs/2026-11-10_debian_full.zip) | ARM-Mac 10.11.2026
 -------------------------------- | ----------------------------------------------------------: | --------------------------------------------------------: | -----------------:
 **Testzeit gesamt**              | **03:30:25**                                                | **01:16:33**                                              | **01:15:47**
 Vorbereitung                     | 00:01:08                                                    | 00:01:41                                                  | 00:00:14
@@ -185,23 +183,6 @@ P4 Mehrfachausführungen | 12 übergeordnete Tests laufen in 515, 540 und 550; C
 P5 Bulk                 | 30 `TestTriceLog`-Konfigurationen je Compiler-/ID-Kombination verwenden Bulk; verbleibende Einzelzeilenpfade mit genauer Fehlerzeile verbessern.
 P6 Worker               | L432: Windows 8, Debian 16, Mac 12 Worker mit `make -j1`; PC: überall 4 Worker mit `go test -p 1` und `auto`.
 
-### 5.4. <a id="ci-status-und-issue-786"></a>CI-Status und Issue #786
-
-Am 2026-11-10 erneut geprüft: **#786 `Avoid macOS Intel CI timeouts during cold LLVM preparation` ist OPEN.** Die Abnahme verlangt dokumentierte kalte und warme native Intel-Läufe sowie den Abschluss des vollständigen Testplans. Der erfolgreiche kalte LLVM-Download allein reicht nicht zum Schließen.
-
-Der neuere Nachtlauf `42784941279` verwendet weiterhin `dd15c207` und bestätigt das Zeitbudgetproblem:
-
-Ziel                            | Ergebnis            | Relevanter Befund
-------------------------------- | ------------------- | ---------------------------------------------------------------
-Intel-macOS, Job `129723704620` | Abbruch bei 180 min | 24 Stufen PASS; letzte Clang-Stufe nach 29 min 52 s abgebrochen
-Windows, Job `129723705038`     | Abbruch bei 180 min | 24 Stufen PASS; letzte Clang-Stufe nach 33 min 27 s abgebrochen
-ARM-macOS, Job `129723705027`   | PASS                | Vollständiger Plan und Race-Prüfung; rund 105 min Jobdauer
-Linux, Job `129723705121`       | PASS                | Vollständiger Plan und Race-Prüfung; rund 75 min Jobdauer
-
-Intel hatte erneut keinen Projekt-Toolcache; die vorkompilierte LLVM-Vorbereitung bestand diesmal nach **23 Sekunden**. Windows stellte seinen Projekt-Toolcache wieder her. Beide abgebrochenen Jobs übersprangen die Race-Prüfung und den abschließenden Cache-Speicherschritt. In den Konsolenprotokollen ist vor dem globalen Abbruch kein fehlgeschlagener Test gemeldet; daraus folgt kein vollständiger PASS und auch kein Beweis gegen einen möglichen Hänger in der letzten Matrix.
-
-Der erfolgreiche PR-Lauf `42800233452` verwendet `quick` ohne Intel und ersetzt diese fehlenden Nachweise nicht. **Empfehlung: #786 noch offen lassen**, S1 und S2 zuerst abschließen; Issue-Abschluss separat beauftragen.
-
 ## 6. <a id="anhang-b-stufendetails"></a>Anhang B Stufendetails
 
 ### 6.1. <a id="stabilisierung-vor-optimierung"></a>Stabilisierung vor Optimierung
@@ -216,7 +197,7 @@ Nur das Jobbudget des vorhandenen wiederverwendbaren nativen Workflows für `ful
 
 Die durch den Nutzer gestarteten oder ausdrücklich beauftragten nativen Läufe des geänderten Stands auswerten. Windows muss den vollständigen Plan, Wiederherstellung und Race-Prüfung abschließen. Auf Intel sind ein vollständiger kalter Lauf und anschließend ein tatsächlicher Cache-Restore mit vollständigem warmem Lauf nachzuweisen. Linux und ARM-macOS für denselben Stand nativ bestätigen; bestehende Nachweise einer früheren Revision getrennt halten.
 
-**Abnahme von S2:** keine fehlgeschlagenen, fehlenden oder durch Abbruch unvollständigen Pflichtprüfungen; Gesamt-PASS einschließlich Wiederherstellung und Race. Zeiten, Revision, Cache-Miss/-Hit und Betriebssystem dokumentieren. Während des Laufs keine getrackten Dateien bearbeiten. Ein echter Testfehler führt zu einem eigenen kleinen Korrekturschritt und dessen Nachweis, bevor L1/P3–P7 beginnen. Erst bei erfüllter #786-Abnahme dessen Schließung vorschlagen.
+**Abnahme von S2:** keine fehlgeschlagenen, fehlenden oder durch Abbruch unvollständigen Pflichtprüfungen; Gesamt-PASS einschließlich Wiederherstellung und Race. Zeiten, Revision, Cache-Miss/-Hit und Betriebssystem dokumentieren. Während des Laufs keine getrackten Dateien bearbeiten. Ein echter Testfehler führt zu einem eigenen kleinen Korrekturschritt und dessen Nachweis, bevor L1/P3–P7 beginnen.
 
 ### 6.2. <a id="logablage-und-archivierung-vereinfachen"></a>Logablage und Archivierung vereinfachen
 
@@ -232,7 +213,7 @@ Den Hinweis am Dokumentanfang umsetzen: ein fester Laufordner mit festen Unteror
 
 Der Vergleich der drei archivierten Läufe ist in Anhang A erledigt. Die nachfolgende vollständige Testlandkarte ist Vorbereitung für spätere Optimierungen und keine Voraussetzung für S1.
 
-Vorhandene JSON-, Stufen- und Konfigurationsprotokolle auswerten. Testnamen, Pakete, Build-Tags, Umgebungsvariablen, Compiler, ID-Workflow, Coverage-Instrumentierung und Fehlernachweise den aufrufenden Stufen zuordnen. Zusätzlich zur Suite die eigenständigen Workflows für [Coverage](../../.github/workflows/coverage.yml), [Script portability](../../.github/workflows/script-portability.yml) und [Bibliothekstests](../../.github/workflows/trice_lib_reusable.yml) berücksichtigen.
+Vorhandene JSON-, Stufen- und Konfigurationsprotokolle auswerten. Testnamen, Pakete, Build-Tags, Umgebungsvariablen, Compiler, ID-Workflow, Coverage-Instrumentierung und Fehlernachweise den aufrufenden Stufen zuordnen. Zusätzlich zur Suite die eigenständigen Workflows für [Coverage](../../../.github/workflows/coverage.yml), [Script portability](../../../.github/workflows/script-portability.yml) und [Bibliothekstests](../../../.github/workflows/trice_lib_reusable.yml) berücksichtigen.
 
 Für die größten Blöcke Vorbereitung, Kompilierung, Logger-/Prozessstarts und eigentliche Prüfzeit trennen. Die tatsächlichen Intel-Worker und deren Auslastung ermitteln; die belegten lokalen Budgets nicht einfach auf CI-Runner übertragen. Die Mac-Ausgangsdaten stehen jetzt in Anhang A.
 
@@ -262,7 +243,7 @@ Die Fortschrittsanzeige so konkretisieren, dass eine noch laufende letzte Stufe 
 
 **P4**
 
-Schwerpunkt sind [515](../../scripts/_515_test_logging_features.sh), [540](../../scripts/_540_test_go.sh) und [550](../../scripts/_550_test_go_coverage.sh). 515 besitzt gezielt ausgewählte CE/SL- und Demo-Prüfungen sowie eigene Feature-Beispiele. 540 und 550 führen normale Pakete aus, 550 mit globaler Coverage-Instrumentierung. Diese Unterschiede zunächst erhalten und die tatsächlich identischen teuren Ausführungen aus P1 benennen.
+Schwerpunkt sind [515](../../../scripts/_515_test_logging_features.sh), [540](../../../scripts/_540_test_go.sh) und [550](../../../scripts/_550_test_go_coverage.sh). 515 besitzt gezielt ausgewählte CE/SL- und Demo-Prüfungen sowie eigene Feature-Beispiele. 540 und 550 führen normale Pakete aus, 550 mit globaler Coverage-Instrumentierung. Diese Unterschiede zunächst erhalten und die tatsächlich identischen teuren Ausführungen aus P1 benennen.
 
 Erst dann entscheiden, ob identische Integrationsergebnisse wiederverwendet oder Prüfungen anders zugeordnet werden. Die normale und die instrumentierte Go-Ausführung nicht ohne begründete Entscheidung gleichsetzen. Auch wiederholte Arbeit zwischen eigenständigem Coverage-Workflow, Portabilitäts-Workflow und nativer Suite bewerten.
 
@@ -272,9 +253,9 @@ Erst dann entscheiden, ob identische Integrationsergebnisse wiederverwendet oder
 
 **P5**
 
-In [triceCheck.c](../../_test/testdata/triceCheck.c) und dem [CGO-Harness](../../_test/testdata/cgoPackage_test.go) ermitteln, wo Einzelzeilen besonders viele Logger- oder Prozessstarts verursachen. Bestehendes `auto` und vorhandene Bulk-Pfade berücksichtigen; insbesondere verbleibende `combinedMode`- und ungeframte Pfade untersuchen.
+In [triceCheck.c](../../../_test/testdata/triceCheck.c) und dem [CGO-Harness](../../../_test/testdata/cgoPackage_test.go) ermitteln, wo Einzelzeilen besonders viele Logger- oder Prozessstarts verursachen. Bestehendes `auto` und vorhandene Bulk-Pfade berücksichtigen; insbesondere verbleibende `combinedMode`- und ungeframte Pfade untersuchen.
 
-Nur kompatible Erwartungen weiter bündeln. Content-basierte [Cache-Overlays](../../scripts/pc_cache_overlay.go), unterschiedliche C-Konfigurationen und Source-Zuordnung erhalten. Kompilierungszeit und Ausführungszeit getrennt vergleichen.
+Nur kompatible Erwartungen weiter bündeln. Content-basierte [Cache-Overlays](../../../scripts/pc_cache_overlay.go), unterschiedliche C-Konfigurationen und Source-Zuordnung erhalten. Kompilierungszeit und Ausführungszeit getrennt vergleichen.
 
 **Abnahme:** absichtlich ausgelöste Fehler bleiben auf die ursprüngliche Zeile zurückführbar. Bulk-FAIL behält FAIL, auch wenn die zeilenweise Diagnose besteht. Unterstützte und nicht bündelbare Kanäle sowie Direct-, Deferred- und Combined-Verhalten bleiben abgedeckt.
 
@@ -282,7 +263,7 @@ Nur kompatible Erwartungen weiter bündeln. Content-basierte [Cache-Overlays](..
 
 **P6**
 
-Für [L432](../../examples/L432_inst/all_configs_build.sh) und den [PC-Worker](../../scripts/_160_pc_target_test_worker.sh) anhand repräsentativer, gesondert beauftragter Messungen sinnvolle Budgets vergleichen. CPU, RAM, Datenträger, Gesamtzeit und Abbruchverhalten erfassen. Äußere Worker und innere Build-Parallelität gemeinsam betrachten; nicht mehrere Parallelisierungsebenen unkontrolliert multiplizieren.
+Für [L432](../../../examples/L432_inst/all_configs_build.sh) und den [PC-Worker](../../../scripts/_160_pc_target_test_worker.sh) anhand repräsentativer, gesondert beauftragter Messungen sinnvolle Budgets vergleichen. CPU, RAM, Datenträger, Gesamtzeit und Abbruchverhalten erfassen. Äußere Worker und innere Build-Parallelität gemeinsam betrachten; nicht mehrere Parallelisierungsebenen unkontrolliert multiplizieren.
 
 Unterschiedliche Konfigurationen benötigen getrennte Ausgaben. Compiler- und ID-Workflows bleiben im selben Checkout nacheinander, solange Quellen gemeinsam verändert und restauriert werden. Ein größeres Worker-Budget ist nur bei gemessener Verbesserung ein Fortschritt.
 
@@ -355,106 +336,38 @@ Bei gleich leistungsfähigen, sofort verfügbaren getrennten Runnern wäre der l
 - Veränderliche Quellen, generierte Dateien, Build-Ausgaben und Zustandswiederherstellung dürfen nicht gleichzeitig mehreren Besitzern gehören. Vorhandene fremde Testläufe und Sperren bleiben geschützt.
 - Tatsächlichen Testhost und simuliertes Ziel unterscheiden. Native Windows-, Linux- und macOS-Ergebnisse werden getrennt von Simulationen ausgewiesen; Intel und ARM-macOS sind eigene Ausführungsziele.
 - Die neueste stabile Go-Version bleibt Vorgabe. Die pro Lauf gewählte Version wird protokolliert und innerhalb des Laufs beibehalten. Versionswechsel zwischen Messungen werden als Vergleichsgrenze ausgewiesen.
-- Kein Refactoring von Produktcode oder Umbau von Toolchains als Nebenarbeit. #786, Release v2.0.1, Tags und Issue-Abschluss sind keine automatischen Folgen dieses Plans.
+- Kein Refactoring von Produktcode oder Umbau von Toolchains als Nebenarbeit. Release v2.0.1, Tags und Issue-Abschluss sind keine automatischen Folgen dieses Plans.
 
 ## 8. <a id="anhang-d-entscheidungen-und-fortschritt"></a>Anhang D Entscheidungen und Fortschritt
 
-Punkt                   | Festlegung oder Vorschlag                                         | Status
------------------------ | ----------------------------------------------------------------- | ------------------------------------------------
-Arbeitsgrundlage        | Dieser Plan einschließlich vollständiger Übergabe in Anhang E     | Festgelegt
-Reihenfolge             | Kleiner Stabilisierungsfix und vollständige Läufe vor Optimierung | Vom Nutzer vorgegeben
-S1 CI-Zeitbudget        | full auf Windows/Intel 360 statt 180 Minuten                      | Umgesetzt; fokussierte Prüfungen PASS
-Go-Paketsuche           | Lokale Toolchains und Einwegprojekte vor dem Scan ausschließen    | Korrigiert; Regression und reale Auflistung PASS
-S2 Native Abnahme       | Vollständiger Plan, Wiederherstellung, Race; Intel kalt/warm      | Mac lokal PASS; weitere CI-Nachweise hier offen
-L1 Logablage            | Feste Pfade, Abschluss-ZIP mit Zeit/OS und Konsolenüberblick      | Vorgemerkt; erst nach S2
-P1 Logvergleich         | Drei Archive und aktueller CI-Status ausgewertet                  | Erledigt; Testlandkarte noch offen
-CI Zuschnitt            | Vier feste Gruppen; drei Gruppen als Vergleich                    | Zurückgestellt unter P7
-PR Umfang               | quick zunächst unverändert lassen                                 | Kein Ausbau beauftragt
-Compilerabdeckung       | GCC und Clang zunächst vollständig erhalten                       | Reduktion nur über O1
-Start der Umsetzung     | Nur ausdrücklich beauftragte Stufen bearbeiten                    | S1 freigegeben; weitere Stufen warten
-#786                    | Kalter LLVM-Nachweis vorhanden; vollständige Intel-Läufe fehlen   | Offen lassen; keine Abschlussaktion
+Punkt               | Festlegung oder Vorschlag                                         | Status
+------------------- | ----------------------------------------------------------------- | ------------------------------------------------
+Arbeitsgrundlage    | Dieser Plan                                                       | Festgelegt
+Reihenfolge         | Kleiner Stabilisierungsfix und vollständige Läufe vor Optimierung | Vom Nutzer vorgegeben
+S1 CI-Zeitbudget    | full auf Windows/Intel 360 statt 180 Minuten                      | Umgesetzt; fokussierte Prüfungen PASS
+Go-Paketsuche       | Lokale Toolchains und Einwegprojekte vor dem Scan ausschließen    | Korrigiert; Regression und reale Auflistung PASS
+S2 Native Abnahme   | Vollständiger Plan, Wiederherstellung, Race; Intel kalt/warm      | Mac lokal PASS; weitere CI-Nachweise hier offen
+L1 Logablage        | Feste Pfade, Abschluss-ZIP mit Zeit/OS und Konsolenüberblick      | Vorgemerkt; erst nach S2
+P1 Logvergleich     | Drei Archive und aktueller CI-Status ausgewertet                  | Erledigt; Testlandkarte noch offen
+CI Zuschnitt        | Vier feste Gruppen; drei Gruppen als Vergleich                    | Zurückgestellt unter P7
+PR Umfang           | quick zunächst unverändert lassen                                 | Kein Ausbau beauftragt
+Compilerabdeckung   | GCC und Clang zunächst vollständig erhalten                       | Reduktion nur über O1
+Start der Umsetzung | Nur ausdrücklich beauftragte Stufen bearbeiten                    | S1 freigegeben; weitere Stufen warten
+Hardware-Tests      | Automatisierte Tests auf echten Boards, z. B. RTT und UART        | Idee aus dem Scratchpad; noch nicht geplant
 
 Nach jeder beauftragten Stufe hier kurz nachtragen: Status und Ergebnis, Entscheidungen, geprüften Commit beziehungsweise Diff, tatsächliche native Prüfungen je Plattform, getrennte Simulationen und noch offene Nachweise. Messungen verschiedener Stufen nicht ungeprüft als addierbare Einsparungen behandeln.
 
 **S1-Ergebnis, 2026-11-10:**
 
-- Produktionsänderung: nur `timeout-minutes` plus erklärender Kommentar in [native-tests-reusable.yml](../../.github/workflows/native-tests-reusable.yml). Aufrufer, Testauswahl, interne Timeouts, Vorbereitung, Race-Prüfung und Upload bleiben unverändert. Ergänzt: `TestNativeWorkflowBudgets` in [release_preparation_test.go](../../scripts/release_preparation_test.go).
+- Produktionsänderung: nur `timeout-minutes` plus erklärender Kommentar in [native-tests-reusable.yml](../../../.github/workflows/native-tests-reusable.yml). Aufrufer, Testauswahl, interne Timeouts, Vorbereitung, Race-Prüfung und Upload bleiben unverändert. Ergänzt: `TestNativeWorkflowBudgets` in [release_preparation_test.go](../../../scripts/release_preparation_test.go).
 - Regression vor dem Workflow-Fix: `Windows_full` und `Intel_macOS_full` liefern 180 statt der geforderten 360 Minuten; genau diese beiden Fälle FAIL. Nach dem Fix: **alle acht Runner-/Umfangskombinationen PASS**. Die Auswertung nutzt die vorhandene Node.js-Voraussetzung, ohne neue Abhängigkeit. Das ist eine Logikprüfung auf dem lokalen Host, kein nativer Windows-/Intel-Lauf.
 - Fokussierter Aufruf mit Go 1.27.3: `go test ./scripts -run '^(TestNativeWorkflowBudgets|TestIntelLLVMLockAndWorkflowBindings|TestNativeWorkflowPreparesEPUBConverter|TestNativeWorkflowPreparesToolchainSpace)$' -count=1 -v` — **PASS**. `actionlint .github/workflows/native-tests.yml .github/workflows/native-tests-reusable.yml` — **PASS**. Kein vollständiger Paket-/Suite-Lauf, keine Coverage und kein CI-Dispatch gestartet.
-- Host: ARM-macOS; Go 1.27.3, Node.js 26.13.0, Bash 5.3.20, actionlint 1.7.12. Native fokussierte Prüfungen auf macOS PASS; native Windows- und Linux-Prüfungen dieses Diffs nicht ausgeführt. Vollständige CI-Nachweise auf Windows, Linux und macOS einschließlich Intel kalt/warm sind S2; #786 bleibt offen.
+- Host: ARM-macOS; Go 1.27.3, Node.js 26.13.0, Bash 5.3.20, actionlint 1.7.12. Native fokussierte Prüfungen auf macOS PASS; native Windows- und Linux-Prüfungen dieses Diffs nicht ausgeführt. Vollständige CI-Nachweise auf Windows, Linux und macOS einschließlich Intel kalt/warm sind S2.
 
 **Folgefix Go-Paketsuche, 2026-11-10:**
 
 - Ursache im lokalen Lauf `testAll.14Xocs`: Die Vorbereitung installierte Go 1.27.4 unter `temp/tools/go/1.27.4/go`. `go list ./...` erfasste dessen absichtlich nicht regulär kompilierbare Compiler-Testquellen. Der bisherige `temp`-Filter in 540/550 kam erst nach der bereits fehlgeschlagenen Auflistung. Der Lauf endete mit `ABORTED`, einschließlich der beiden vorherigen FAIL-Stufen; die Wiederherstellung war vor dem Fix abgeschlossen.
-- Korrektur: [go.mod](../../go.mod) enthält jetzt `ignore ./temp`. Damit werden nur das Wurzelverzeichnis `temp` und seine Inhalte bereits bei der Paketsuche ausgeschlossen. Das schützt 540/550, die direkten Go-/Coverage-CI-Aufrufe und normale lokale `go list`-/`go test`-Aufrufe gemeinsam. Echte Unterpakete wie `nested/temp` bleiben enthalten. Keine Skriptlisten, Toolversionen, Abhängigkeiten oder Cachepfade ändern; Go 1.25 unterstützt die Direktive bereits. Quelle: [Go-Dokumentation zu ignore](https://go.dev/doc/modules/gomod-ref#ignore).
-- Regression: `TestTemporaryArtifactsExcludedFromGo` in [portability_test.go](../../scripts/portability_test.go) verwendet die echten Ausschlussregeln aus `go.mod` und nachgebildete defekte SDK-/Projektkopien. Vor dem Fix scheitern Paketsuche, Tests und globale Coverage daran. Nach dem Fix bestehen alle vier Fälle einschließlich der weiterhin gemeldeten Fehler in aktiven Paketen. **PASS mit Go 1.27.4 und Go 1.25.3 auf ARM-macOS**; die Coverage-Probe betrifft nur ein isoliertes kleines Testprojekt.
+- Korrektur: [go.mod](../../../go.mod) enthält jetzt `ignore ./temp`. Damit werden nur das Wurzelverzeichnis `temp` und seine Inhalte bereits bei der Paketsuche ausgeschlossen. Das schützt 540/550, die direkten Go-/Coverage-CI-Aufrufe und normale lokale `go list`-/`go test`-Aufrufe gemeinsam. Echte Unterpakete wie `nested/temp` bleiben enthalten. Keine Skriptlisten, Toolversionen, Abhängigkeiten oder Cachepfade ändern; Go 1.25 unterstützt die Direktive bereits. Quelle: [Go-Dokumentation zu ignore](https://go.dev/doc/modules/gomod-ref#ignore).
+- Regression: `TestTemporaryArtifactsExcludedFromGo` in [portability_test.go](../../../scripts/portability_test.go) verwendet die echten Ausschlussregeln aus `go.mod` und nachgebildete defekte SDK-/Projektkopien. Vor dem Fix scheitern Paketsuche, Tests und globale Coverage daran. Nach dem Fix bestehen alle vier Fälle einschließlich der weiterhin gemeldeten Fehler in aktiven Paketen. **PASS mit Go 1.27.4 und Go 1.25.3 auf ARM-macOS**; die Coverage-Probe betrifft nur ein isoliertes kleines Testprojekt.
 - Unter Go 1.27.4 zusätzlich **PASS**: `TestScratchpadExcludedFromGo`, `TestGoStepsAllowSlowNativeScriptFixtures` für beide Stufen sowie `TestPCCacheOverlayArtifactsStayOutOfGoDiscovery`. Die reale Paketsuche mit der installierten Go-Toolchain findet wieder **27 reguläre Pakete und 63 PC-Konfigurationen**, ohne SDK-Testquellen.
 - Der anschließend vom Nutzer gestartete ARM-Mac-Full-Lauf besteht mit allen 25 Stufen einschließlich regulärer Coverage und Zustandsprüfung, siehe 5.3. Weitere native Windows-/Linux- und CI-/Race-Nachweise dieses Stands sind hier noch nicht ausgewertet. L1 und die Optimierungen bleiben zurückgestellt.
-
-Die ursprüngliche Übergabe bleibt unten vollständig als historisches Zitat erhalten. `AGENTS.md` verwendet `Codex_Handover.md` weiterhin als allgemeines Ziel für künftige Rechnerwechsel; dann genügt eine neue kurze Übergabe, die für diese Aufgabe auf den aktuellen Plan verweist. Die drei Logarchive und die historische Übergabe wurden bei S1 nicht verändert.
-
-## 9. <a id="anhang-e-vollständige-ursprüngliche-übergabe"></a>Anhang E Vollständige ursprüngliche Übergabe
-
-Der folgende Text ist die vollständige, unveränderte Übergabe vom 2026-11-10, lediglich als Zitat formatiert. Angaben zu damaligem HEAD, uncommitteten Dateien, Arbeitsstopps und nächsten Schritten beschreiben den damaligen Rechnerwechsel. Der aktuelle Arbeitsstand und die Freigaben richten sich nach dem Hauptteil und dem Fortschritt dieses Plans.
-
-> # Übergabe: CI-Laufzeiten und Vorbereitung von v2.0.1
->
-> Stand: 2026-11-10. Jetzt nur den Rechnerwechsel vorbereiten; die folgenden Optimierungen weder weiter untersuchen noch umsetzen. Sie sind offene Fragen, keine beschlossenen Änderungen.
->
-> ## Zuerst nach dem Rechnerwechsel
->
-> 1. Branch, HEAD und Arbeitsbaum mit diesem Stand vergleichen; die uncommitteten Änderungen müssen mit übertragen werden.
-> 2. Nach Aufforderung die tatsächlichen Zeitfresser und Testwiederholungen anhand der vorhandenen CI-Protokolle untersuchen. Vor Änderungen einen konkreten Vorschlag mit erwarteter Zeitersparnis, verbleibender Testabdeckung und verständlicher Fehlerdiagnose vorlegen.
-> 3. Erst danach über Umsetzung und den noch fehlenden vollständigen Intel-Nachweis für #786 entscheiden. Keine Tests streichen oder Zeitlimits erhöhen, nur um einen grünen Lauf zu erhalten.
->
-> ## Git und lokale Änderungen
->
-> - Branch: `wip`; HEAD: `3719635e40372b5fa5ca18ed225fb685351781bb` — `Strengthen cross-platform implementation and validation rules`.
-> - Lokaler Trackingstand: keine Commits vor `origin/wip`; dessen tatsächlicher Remote-Stand wurde für diese Übergabe nicht erneut abgefragt.
-> - Bereits uncommittet: [CHANGELOG.md](../../CHANGELOG.md), vorbereitete v2.0.1-Notizen zu `-logLevel` mit `-pick`/`-ban`, Windows-Eingabeabbruch und Buslock-Retry sowie LLVM-, Pandoc- und Go-Vorbereitung. Diese Änderung erhalten.
-> - Neu und ebenfalls uncommittet: diese Übergabe. Für den Rechnerwechsel beide Dateien manuell hinzufügen, committen und übertragen, üblicherweise per Push. Hier wurde nichts gestagt, committet oder gepusht.
-> - Vor der Übergabe keine weiteren sichtbaren Änderungen oder ungetrackten Dateien; kein `temp/testAll.lock` vorhanden. Keine Testquellen temporär umgeschrieben. Keine lokalen Dateien außerhalb von Git für die Fortsetzung erforderlich; heruntergeladene CI-Protokolle können erneut bezogen werden.
->
-> ## Gesicherter Befund zum CI-Abbruch
->
-> Untersucht: `rokath/trice`, Actions-Run `42682343023`, Commit `dd15c207c0b17a1acac1afebf153af6b1c8aac63` auf `main`. Sein Git-Tree entspricht dem lokalen HEAD. Intel-Job: `129379957725`; Artefakt: `13715653254`, `native-macos-15-intel-full`.
->
-> - Der Projekt-Toolcache fehlte. Trotzdem war `Prepare prebuilt LLVM on Intel macOS` nach **26 Sekunden erfolgreich**. Das ursprüngliche LLVM-Kompilierungsproblem von #786 ist damit im echten kalten Intel-Lauf behoben.
-> - `bash scripts/testAll.sh full`: auf Intel **unvollständig**, weil der gesamte Job nach den konfigurierten 180 Minuten abgebrochen wurde. Stufen 1–24: PASS. Stufe 25, `_645_test_pc_targets_clang.sh`: nach 9 min 43 s abgebrochen. Vier Konfigurationen liefen gerade; kein konkreter Testfehler war bis dahin protokolliert. Ein Hänger ist damit nicht nachgewiesen.
-> - Derselbe vollständige Lauf bestand nativ auf Linux, Windows und ARM-macOS. Gesamte Jobdauer einschließlich Vorbereitung: ungefähr 88, 115 und 118 Minuten. Intel-Race-Nachprüfung wegen Abbruch übersprungen. Kein vollständiger oder warmer Intel-PASS vorhanden.
-> - Die Fortschrittsanzeige zeigt bereits beim Start der letzten Stufe 100 %. Sie beschreibt keine tatsächlich abgeschlossene Arbeit. Die letzte Stufe enthält zwei vollständige PC-Matrizen.
-> - `Post Restore verified project tools` wurde auf Intel übersprungen; der neue Projekt-Toolcache wurde nicht gespeichert. Ein bloßer Wiederholungslauf ist daher kein verlässlicher Warmcache-Test. Der Artefakt-Upload war erfolgreich und beweist keinen Test-PASS.
->
-> Große Zeitblöcke auf Intel:
->
-> Bereich                                       | Dauer
-> --------------------------------------------- | ----------------------
-> Featuretests, normale Go-Tests und Coverage   | 47 min 19 s
-> GCC-Firmwaretests                             | 21 min 25 s
-> 101 L432-Konfigurationen                      | 29 min 08 s
-> 63 PC-Konfigurationen, GCC mit `insert`       | 26 min 48 s
-> 63 PC-Konfigurationen, GCC mit `bind`         | 30 min 47 s
-> PC-Clang mit `insert` und anschließend `bind` | 9 min 43 s bis Abbruch
->
-> Die großen Teststufen laufen im Job nacheinander. Innerhalb einzelner Matrizen existiert bereits Parallelisierung; deren tatsächliche Auslastung ist noch nicht untersucht.
->
-> ## Offene Untersuchungen und Überlegungen des Nutzers
->
-> - **Unnötige doppelte Tests:** `_515_test_logging_features.sh`, `_540_test_go.sh` und `_550_test_go_coverage.sh` führen teilweise dieselben aufwendigen Demo- und Compiler-Integrationstests aus. Notwendige Unterschiede, etwa Coverage-Instrumentierung oder zusätzliche Varianten, von vermeidbaren Wiederholungen unterscheiden. Verbesserungen vorschlagen, ohne dabei unbemerkt Testabdeckung zu verlieren.
-> - **Einzelzeilen gegen Bulk:** Der Nutzer vermutet einen wesentlichen Zeitanteil bei den vielen Einzelzeilentests in „checkTrice.c“. Der tatsächliche Dateiname ist [triceCheck.c](../../_test/testdata/triceCheck.c). Kompilierung, Logger-Neustarts pro Erwartung und eigentliche Testausführung getrennt betrachten. Bulk ist bereits vorhanden: Der PC-Worker verwendet `TRICE_PC_TEST_MODE=auto`; unterstützte gerahmte Kanäle werden gebündelt, andere Pfade bleiben zeilenweise. Besonders die verbleibenden `combinedMode`- und ungeframten Pfade prüfen, statt einen vollständig fehlenden Bulk-Modus anzunehmen.
-> - **Fehler müssen auffindbar bleiben:** Bei weiterer Bündelung muss ein FAIL die betroffene Konfiguration, Compiler-/ID-Variante und die ursprüngliche Quellzeile bzw. Erwartung leicht erkennen lassen. Bestehende Bulk-Diagnose mit Quellzeilenzuordnung und Originalausgabe sowie den zeilenweisen Diagnoselauf bei Bulk-FAIL erhalten oder gezielt verbessern. Ein erfolgreicher Diagnoselauf darf einen zuvor fehlgeschlagenen Bulk-Test nicht nachträglich als PASS werten.
-> - **L432 parallel:** Prüfen, ob sich die ungefähr 100 Konfigurationen besser parallel ausführen lassen. Bereits bekannt: `all_configs_build.sh` besitzt eine äußere Parallelisierung mit `TRICE_L432_TEST_JOBS`, während der einzelne Build `make -j1` nutzt. Tatsächliche Jobzahl, Engpässe und mögliche gemeinsame Ausgaben im Intel-Lauf sind noch zu prüfen.
-> - **Clang und GCC parallel:** Getrennte CI-Jobs oder anderweitig isolierte Arbeitsverzeichnisse erwägen. Die ID-Workflows ändern und restaurieren Quellen; sie dürfen nicht gleichzeitig denselben Checkout oder veränderliche Build-Ausgaben benutzen.
-> - **GCC-Testumfang reduzieren:** Nutzerüberlegung: volle Bandbreite mit Clang, weniger Varianten mit GCC, weil Clang aus seiner Sicht schneller und neuer ist. Das ist noch nicht beschlossen. Anhand gemessener Laufzeiten und tatsächlich unterschiedlicher Compilerabdeckung bewerten; keine GCC-Tests ohne Entscheidung streichen.
-> - **Weitere bisherige Vorschläge:** Den vollständigen Lauf auf allgemeine Tests/Firmware, PC-GCC und PC-Clang verteilen; verifizierte Tools schon nach erfolgreicher Vorbereitung speichern; Fortschrittsanzeige korrigieren. Ebenfalls noch nicht umgesetzt.
->
-> ## Relevante Dateien und Grenzen
->
-> - CI: [native-tests.yml](../../.github/workflows/native-tests.yml), [native-tests-reusable.yml](../../.github/workflows/native-tests-reusable.yml). PRs verwenden `quick`; Intel läuft zusätzlich bei Nicht-PR-Ereignissen mit `full`.
-> - Ablauf und Wiederholungen: `scripts/_110_test_runner.sh`, `_515_test_logging_features.sh`, `_540_test_go.sh`, `_550_test_go_coverage.sh`.
-> - PC-Matrizen: `scripts/_160_pc_target_test_worker.sh`, `_630_test_pc_targets_insert.sh`, `_640_test_pc_targets_bind.sh`, `_645_test_pc_targets_clang.sh`; `scripts/pc_cache_overlay.go`; `_test/testdata/cgoPackage.go` und `cgoPackage_test.go`.
-> - L432: `scripts/_620_test_l432_configs.sh`, `examples/L432_inst/all_configs_build.sh`.
-> - #785 hatte erfolgreiche Windows-Nachweise; #786 hat jetzt den kalten LLVM-Nachweis, aber weiterhin keinen vollständigen Intel-PASS. Issue-Status vor einer späteren Abschlussaktion prüfen. Kein Issue in dieser Sitzung geschlossen, kein Release oder Tag angelegt.
-> - Während dieser Untersuchung nur vorhandene CI-Protokolle und Quelltexte gelesen; keine neuen lokalen Tests, Coverage- oder Compilerläufe gestartet. Die Übergabe ist keine Freigabe für solche Abschlussläufe oder für CI-Änderungen. Die finale Validierung übernimmt der Nutzer, sofern er sie nicht ausdrücklich beauftragt.
-> - `AGENTS.md` beachten: Änderungen gezielt halten; alle drei Betriebssysteme berücksichtigen; vorhandene laufende Tests und ihre Zustandswiederherstellung schützen. Ein schlichtes `commit` verlangt nur kopierbare Befehle, keine Ausführung.
-

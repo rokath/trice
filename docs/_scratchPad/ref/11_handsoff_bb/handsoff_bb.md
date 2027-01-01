@@ -180,12 +180,12 @@ If further discussion becomes useful, ask about trace alignment algorithms, hand
 
 The comparison is based on the `wip` branch inspected on 2026-12-04, including targeted reads of the following files. It is not a full code audit, a test run or a claim that every possible feature is absent elsewhere in the repository.
 
-- [Scratchpad directory](https://github.com/rokath/trice/tree/wip/docs/_scratchPad)
-- [Host Breakpoints, TEE and TEM](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_teo_tee_tem_v2.md)
-- [TEO specification draft](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/teo_spec_draft_v2/handsoff_TEO_v2.md)
-- [Interfaces handoff](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_interfaces_v1.md)
-- [VCD/GTKWave](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_vcd-gtkw_v3.md)
-- [MCU simulation](https://github.com/rokath/trice/blob/wip/docs/_scratchPad/handsoff_MCU-Simulation.md)
+- [Scratchpad directory](../../handsoff_v0.md)
+- [Host Breakpoints, TEE and TEM](../10_handsoff_teo_tee_tem_v2.md)
+- [TEO specification draft](../09_teo_spec_draft_v2/handsoff_TEO_v2.md)
+- [Interfaces handoff](../05_handsoff_interfaces_v1.md)
+- [VCD/GTKWave](../06_handsoff_vcd-gtkw_v3.md)
+- [MCU simulation](../12_handsoff_MCU-Simulation.md)
 - [CLI implementation](https://github.com/rokath/trice/blob/wip/internal/args/init.go)
 - [Structured Logging](https://github.com/rokath/trice/blob/wip/docs/rm/structured_logging.md)
 - [Structured event translation](https://github.com/rokath/trice/blob/wip/internal/translator/structured.go)

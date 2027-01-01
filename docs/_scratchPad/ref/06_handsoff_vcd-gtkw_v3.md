@@ -4,7 +4,6 @@
 **Stand:** 15.11.2026  
 **Zielgruppe:** Codex / Implementierung im Trice-Repository  
 **Status:** Technischer Implementierungsauftrag, **keine Beschreibung bereits vorhandener CLI-Funktionen**.  
-**Ersetzt vollständig:** `handsoff_vcd-gtkw.md` (v1) und `handsoff_vcd-gtkw_v2.md` (v2).
 
 ## 0. Verbindliche Entscheidungen gegenüber v2
 
