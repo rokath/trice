@@ -99,9 +99,9 @@ Archivierte Ausgangsbasis sind diese drei ZIPs mit jeweils **412 Dateien**, daru
 
 Lauf und Archiv                                                     | Testzeit     | Vorbereitung | Ergebnis
 ------------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
-[Windows, 2026-11-09](ref/14_test_logs/2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
-[ARM-Mac, 2026-11-09](ref/14_test_logs/2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
-[Debian, 2026-11-10](ref/14_test_logs/2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
+[Windows, 2026-11-09](ref/testAll_2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
+[ARM-Mac, 2026-11-09](ref/testAll_2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
+[Debian, 2026-11-10](ref/testAll_2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
 
 Commit-Zuordnung: macOS `3719635e`; Windows `tools.log` nennt `3719635e`, `results.json` nennt `dd15c207`. Beide Commits haben denselben Git-Tree. Debian nennt in beiden Dateien `f713ceab`; `dirty: true`, mit nachgewiesener Änderung dieser Plandatei während des Laufs. Gegenüber `3719635e` unterscheiden sich auch dort nur Changelog und Plan. Die drei Archive sind somit für den getrackten Testcode vergleichbar; Betriebssystem, Compiler, Worker und Cachebedingungen unterscheiden sich weiterhin.
 
@@ -141,7 +141,7 @@ Gleiche Testnamen belegen hier wiederholte Ausführung, aber nicht automatisch i
 
 Zeiten in `hh:mm:ss`. „Test + Vorbereitung“ addiert die beiden gemeldeten Dauern.
 
-Prüfung / Kennzahl               | [Windows 09.11.2026](ref/14_test_logs/2026-11-09_windows_full.zip) | [Debian 10.11.2026](ref/14_test_logs/2026-11-10_debian_full.zip) | ARM-Mac 10.11.2026
+Prüfung / Kennzahl               | [Windows 09.11.2026](ref/testAll_2026-11-09_windows_full.zip) | [Debian 10.11.2026](ref/testAll_2026-11-10_debian_full.zip) | ARM-Mac 10.11.2026
 -------------------------------- | ----------------------------------------------------------: | --------------------------------------------------------: | -----------------:
 **Testzeit gesamt**              | **03:30:25**                                                | **01:16:33**                                              | **01:15:47**
 Vorbereitung                     | 00:01:08                                                    | 00:01:41                                                  | 00:00:14

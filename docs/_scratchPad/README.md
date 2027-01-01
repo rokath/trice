@@ -54,4 +54,4 @@ Unabhängig startbar: TEE/TEM, TEO, MCU-Simulation, OpenSpec, Testlaufzeit. VCD 
 
 ## Material in `ref/`
 
-Nur noch Bilder und Daten, die von den Dokumenten oben eingebunden werden: SVGs zu CLI-Schnittstellen, TEO und Trace-Analyse sowie archivierte Testlogs.
+Bilder und Daten, die die Dokumente oben einbinden. Das Präfix nennt das Thema: `cli_`, `teo_`, `trace_` (SVGs) und `testAll_` (archivierte Testlogs).

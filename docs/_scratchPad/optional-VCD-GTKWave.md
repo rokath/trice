@@ -11,7 +11,7 @@
 Braucht              | Warum
 -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Structured Logging   | vorhanden; liefert die Signalnamen
-eine Ausgabe für VCD | entweder als Konverter über NDJSON (`tlog -logFormat json \| trice vcd`) oder über eine neue `tlog`-Ausgabe, siehe [CLI-Schnittstellen](optional-CLI-interfaces.md). Der Entwurf v3 setzte noch ein universelles `-out` voraus.
+eine Ausgabe für VCD | entweder als Konverter über NDJSON (`tlog -logFormat json \| trice vcd`) oder über eine neue `tlog`-Ausgabe, siehe [CLI-Schnittstellen](optional-CLI-interfaces.md). Der Entwurf v3 setzt ein universelles `-out` voraus.
 GTKWave-Format       | `.gtkw` (GTKWave 3) jetzt; `.gwprj` (GTKWave 4) erst, wenn stabil
 
 ## Ist-Zustand im Code

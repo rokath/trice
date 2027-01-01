@@ -71,7 +71,7 @@ Bero predominantly works with binary captures, rather than human-readable files.
 
 **Trice:** `-binaryLogfile` (`-blf`) and `FILEBUFFER` already support recording and offline decoding. Structured Logging additionally provides machine-readable events. TEO provides a natural interface for interactive investigation. Binary files should remain the authoritative capture where possible; decoded text, NDJSON, KV and CSV are derived views.
 
-![Binary trace archive and derived views](ref/11_handsoff_bb/bb_binary_trace_archive.svg)
+![Binary trace archive and derived views](ref/trace_binary_archive.svg)
 
 #### Archive reproducibility
 
@@ -81,7 +81,7 @@ Keep captures with matching `til.json`, `li.json`, firmware/build or Git revisio
 
 Bero's trace breakpoints motivated the planned TEO Host Breakpoint concept. An event matching a breakpoint halts automatic navigation in the relevant view, not the embedded application. Incoming events continue to be recorded or buffered within available capacity. Other views may continue independently.
 
-![Host Breakpoints without stopping the target](ref/11_handsoff_bb/bb_host_breakpoints.svg)
+![Host Breakpoints without stopping the target](ref/trace_host_breakpoints.svg)
 
 The `wip` handoff already covers basic ID-based breakpoints, enable/disable, removal, continue, and jumping to previous/next breakpoints. Conditional breakpoints are a future option. Examples include an ID, a tag or log level, a message substring, and a typed payload threshold. Further possible predicates include event sequences, counts and timing constraints, if a concrete use case warrants them. A condition language and handling of missing fields would need separate specification. No unbounded buffer or loss-free capture guarantee is implied.
 
@@ -89,7 +89,7 @@ The `wip` handoff already covers basic ID-based breakpoints, enable/disable, rem
 
 Bero reports that his tool can scan one or more complete traces and identify differences between successful and failing iterations. He pays special attention to preemptions, including RTOS/Linux scheduling and traced interrupts. The exact algorithm is not described in the comments.
 
-![Illustrative trace divergence](ref/11_handsoff_bb/bb_trace_diff.svg)
+![Illustrative trace divergence](ref/trace_diff.svg)
 
 Potential analysis dimensions: event IDs and order, named field values, missing/additional events, durations and time offsets, repeated sequences, task or interrupt context. A naive line-by-line comparison can be misleading in concurrent or variable-timing systems. Alignment should account for allowed deviations, context switches, capture loss and build-dependent IDs. A previously suggested `trice diff good.bin failed.bin` is only an illustrative idea, not an existing command or a recommended implementation commitment.
 
@@ -99,7 +99,7 @@ Potential analysis dimensions: event IDs and order, named field values, missing/
 
 Bero describes a separate profiling tool. Timestamp-enabled tracepoints are selected as measurement boundaries after capture; the tool reports statistics and can relate unusual times to intervening recorded events such as interrupts, waiting for external events or timeouts. He mentions high-resolution timers (e.g. SysTick on ARM). The timer's actual resolution, direction, wrap and conversion depend on the target configuration.
 
-![Example of a long measured interval](ref/11_handsoff_bb/bb_profiling.svg)
+![Example of a long measured interval](ref/trace_profiling.svg)
 
 Possible metrics include sample count, minimum, median, mean, P99 and maximum. START/END pairing must account for repeated, nested or concurrent executions; missing records, clock wrap, unmatched boundaries and inconsistent time bases must be handled explicitly. Correlation with an interrupt or timeout is not by itself proof of causation. The examples below are illustrative, not measurements from Trice or Bero:
 
@@ -120,9 +120,9 @@ Possible metrics include sample count, minimum, median, mean, P99 and maximum. S
 
 Bero describes preprocessors for Wireshark packet payloads (Ethernet, USB, etc.) and for logic state analyzer or Tektronix MSO recordings. His motor-driver example is correlating observed current spikes or stall detection with software behavior. The merged data is presented as if the target had traced the packet itself.
 
-This idea became TEE and TEM. The implementation basis is now [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md).
+This idea is worked out as TEE and TEM in [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md).
 
-![External data integration and event correlation](ref/11_handsoff_bb/bb_event_correlation.svg)
+![External data integration and event correlation](ref/trace_event_correlation.svg)
 
 ### Shareable analysis configurations
 
@@ -149,7 +149,7 @@ This is illustrative YAML, not an existing Trice file format. Reusable analysis 
 
 Bero reports that reaching a breakpoint triggers construction of a reverse call tree using ELF/DWARF information. The comments do not specify whether this is a static candidate graph, a reconstructed dynamic path, or a hybrid.
 
-![Illustrative candidate call path](ref/11_handsoff_bb/bb_reverse_call_tree.svg)
+![Illustrative candidate call path](ref/trace_reverse_call_tree.svg)
 
 Source code, ELF/DWARF and recorded file/line/ID information can identify call sites and candidate paths. They cannot in general establish the actual dynamic call history in the presence of indirect calls, recursion, interrupts, task switches or optimization. Additional observed context (e.g. function entry/exit, task IDs, interrupt events, stack snapshots) may be required. AI can use the available evidence and generate targeted scripts to reconstruct candidate paths, explicitly distinguishing hypotheses from observed execution. No new Trice call-tree tool is currently required.
 
@@ -235,7 +235,7 @@ The comparison is based on the `wip` branch inspected on 2026-12-04, including t
 
 ### Appendix — Bero's original comments
 
-The following text is copied unchanged from `Bero_1-7.md`, the earlier transcription of the six screenshots containing seven comments. The transcription removed screen-width wrapping; spelling and grammar were intentionally not corrected. The private contact address at the end of the last comment has been removed.
+Bero's seven comments, transcribed from six screenshots. Screen-width wrapping is not kept, spelling and grammar are not corrected, and the private contact address at the end of the last comment is omitted.
 
 Thomas Höhenleitner
 My emphasis is on replay of collected traces, I keep them in binary form and work with the binary representation (I almost never produce humanly readable (printed) files). The binary representation is easy to work with inside an IDE (currently Eclipse, but working on VSC version).

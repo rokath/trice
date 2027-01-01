@@ -2,7 +2,7 @@
 
 **Stand:** 2027-01-01 · **Status:** zurückgestellt. Nichts davon ist entschieden oder beauftragt.
 
-Dieses Dokument fasst alle bisherigen Überlegungen zu neuen `tlog`-Ein- und Ausgängen zusammen. Es ersetzt `ref/05_handsoff_interfaces_v1.md` und die früheren, inzwischen gelöschten Entwürfe. Der Entwurf v1 steht unverändert im [Anhang](#anhang-entwurf-v1-vom-17112026).
+Dieses Dokument fasst die Überlegungen zu neuen `tlog`-Ein- und Ausgängen zusammen. Der Entwurf v1 steht unverändert im [Anhang](#anhang-entwurf-v1-vom-17112026).
 
 **Vorgehen:** Einen ersten konkreten Anwendungsfall wählen, ihn mit dem billigsten Mechanismus aus [Ansätze](#ansätze) umsetzen, danach neu bewerten. Kein großes Framework auf Vorrat.
 
@@ -39,12 +39,12 @@ Ob dadurch auch Empfangsdaten verloren gehen, etwa durch einen überlaufenden UA
 Stand                                                   | Idee                                                                                                                      | Ergebnis
 ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------
 Bifurkationsdemo ([Demo](optional-Bifurcation-demo.md)) | `-abcListen`, dann `-tcpListen 127.0.0.1:9002`: NDJSON-Trices und ABC-Kommandos zum Target schicken                       | zu demospezifisch und nur TCP
-CLI-Architektur-Handoff (Nov. 2026)                     | ein gemeinsamer Endpunkt für Apps, mit Operationen wie `inject`, `subscribe`, `status` ([Skizze](ref/05_Control-API.svg)) | Tendenz zu Variante B/C unten, nichts entschieden
+CLI-Architektur-Handoff (Nov. 2026)                     | ein gemeinsamer Endpunkt für Apps, mit Operationen wie `inject`, `subscribe`, `status` ([Skizze](ref/cli_control_api.svg)) | Tendenz zu Variante B/C unten, nichts entschieden
 `handsoff_tlog_out` (Nov. 2026)                         | universelles, wiederholbares `-out`, jeder Ausgang mit eigenem `level`/`pick`/`ban`                                       | zu komplex; ersetzt durch „weiterer `tlog` liest Rohdaten“
 `handsoff_tlog_schnittstellendesign`                    | `-out` ohne eigene Filter, `-ctrl` mehrfach für genau ein Target, begrenzte Queues                                        | in v1 übernommen
-Entwurf v1 (17.11.2026)                                 | alles zusammen, 112 Anwendungsfälle, Arbeitsplan mit 17 Schritten                                                         | Syntax offen (§13.2); jetzt zurückgestellt
+Entwurf v1 (17.11.2026)                                 | alles zusammen, 112 Anwendungsfälle, Arbeitsplan mit 17 Schritten                                                         | Syntax offen (§13.2); zurückgestellt
 
-Die gelöschten Entwürfe liegen in der Git-Historie, z. B. `git show 100ba1eb^:docs/_scratchPad/obsolete/handsoff_tlog_out.md`; ebenso `_handsoff_tlog_CLI_Architektur.md` und `handsoff_tlog_schnittstellendesign.md`.
+Die Vorentwürfe stehen in der Git-Historie, z. B. `git show 100ba1eb^:docs/_scratchPad/obsolete/handsoff_tlog_out.md`; ebenso `_handsoff_tlog_CLI_Architektur.md` und `handsoff_tlog_schnittstellendesign.md`.
 
 Varianten für den Eingang zum Target aus dem CLI-Architektur-Handoff (alle nicht implementiert):
 
@@ -98,7 +98,7 @@ Aus v1 bleibt dafür wertvoll: die 112 Anwendungsfälle (Anhang §2), die verifi
 
 ## Anhang: Entwurf v1 vom 17.11.2026
 
-Unverändert übernommen aus `ref/05_handsoff_interfaces_v1.md`; nur Überschriftenebenen und Linkpfade sind angepasst. Die Ist-Angaben beziehen sich auf `wip` vom 17.11.2026.
+Unverändert übernommen; nur Überschriftenebenen und Linkpfade sind angepasst. Die Ist-Angaben beziehen sich auf `wip` vom 17.11.2026.
 
 
 **Stand:** 17. November 2026 · **Status:** konsolidiertes Nachdenk- und Designdokument **v1**, kein Implementierungsauftrag.  
@@ -1240,9 +1240,9 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **A0** ist der einzige Logger am Target (`COM7`) und ist der RAW-Sender. Auf **PC A** (`192.168.1.10`) laufen daneben **A1 und A2**, zwei voneinander unabhaengige `tlog`-Empfaenger; dies ist der **haeufigste Anwendungsfall**. Auf **PC B** (`192.168.1.20`) laufen **B1 und B2**; auf **PC C** (`192.168.1.21`) laeuft **C1**. Alle drei Rechner seien fuer die LAN-Faelle im selben IPv4-Netz `192.168.1.0/24`. Die Befehle laufen in **getrennten Prozessen/Terminals**.
 
-![Trice RAW fan-out topology (English): PC A with tlog A0, A1 and A2, plus tlog B1, B2 and C1](ref/05_trice_raw_fanout_A0_A1_A2.svg)
+![Trice RAW fan-out topology (English): PC A with tlog A0, A1 and A2, plus tlog B1, B2 and C1](ref/cli_raw_fanout_A0_A1_A2.svg)
 
-[Open the original SVG](ref/05_trice_raw_fanout_A0_A1_A2.svg) (English labels). Die gestrichelten Pfeile zeigen **moegliche** RAW-Wege; **nicht** jeder der sechs Transporte bedient alle Pfeile.
+[Open the original SVG](ref/cli_raw_fanout_A0_A1_A2.svg) (English labels). Die gestrichelten Pfeile zeigen **moegliche** RAW-Wege; **nicht** jeder der sechs Transporte bedient alle Pfeile.
 
 **Legende:** ✅ = Empfaenger erhaelt RAW-Daten bei den angegebenen Voraussetzungen; ❌ = Empfaenger bekommt mit der gezeigten Kombination **keine** Daten bzw. kann seinen Port nicht oeffnen; ⚠️ = zusaetzliche Netzwerk-/OS-/Socket-Bedingung. Ein negatives Ergebnis bedeutet **nicht**, dass ein UDP- oder TCP-Server einen Client aktiv zurueckweist. Bei UDP gibt es normalerweise gar keine Verbindung/Anmeldung, bei demselben belegten lokalen UDP-Port ggf. nur einen Bind-Fehler.
 

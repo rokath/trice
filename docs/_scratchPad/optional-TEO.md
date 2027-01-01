@@ -227,7 +227,7 @@ Unterschiedliche Views können unabhängig voneinander:
 
 ### TEE and TEM
 
-The detailed TEE/TEM specification moved to [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md): record format, configuration, dictionary, timestamps, merge order, implementation steps and open decisions.
+The TEE/TEM specification is in [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md): record format, configuration, dictionary, timestamps, merge order, implementation steps and open decisions.
 
 ### TEM and Display Server
 
@@ -388,7 +388,7 @@ Die Eingabe von Steuerkommandos über `stdin` bei `tlog -web` ist ein späteres,
 
 #### 4.2. <a id="oberfläche-und-einstellungen"></a>Oberfläche und Einstellungen
 
-![TEO focus view and settings overlay](ref/09_teo_spec_draft_v2/assets/teo_view_modes.svg)
+![TEO focus view and settings overlay](ref/teo_view_modes.svg)
 
 *Dieselbe Logfläche mit geschlossenen und geöffneten Einstellungen. Die Abbildung zeigt das Konzept mit englischen Beschriftungen.*
 
@@ -420,7 +420,7 @@ Eine per CLI zunächst ausgeschaltete Komponente kann eingeschaltet werden, sofe
 
 #### 4.4. <a id="mehrzeilige-meldungen-und-teil-logs-lesen"></a>Mehrzeilige Meldungen und Teil-Logs lesen
 
-![TEO multiline messages and partial-log filtering](ref/09_teo_spec_draft_v2/assets/teo_multiline_fragments.svg)
+![TEO multiline messages and partial-log filtering](ref/teo_multiline_fragments.svg)
 
 *Ein mehrzeiliges Ereignis bleibt zusammen. Alle Zellen seiner Tabellenzeile besitzen dieselbe Höhe; Metadaten stehen am oberen Rand.*
 
@@ -434,7 +434,7 @@ Echte Zeilenumbrüche sind unabhängig von der Spaltenbreite. Eine lange einzeln
 
 #### 4.5. <a id="spalten-anordnen-und-skalieren"></a>Spalten anordnen und skalieren
 
-![TEO column movement, resizing and width restoration](ref/09_teo_spec_draft_v2/assets/teo_column_interactions.svg)
+![TEO column movement, resizing and width restoration](ref/teo_column_interactions.svg)
 
 *Verschieben am Spaltenkopf und Skalieren an seiner Kante sind getrennte Gesten. Eine ungültige alte Breite wird durch den aktuellen Standard ersetzt.*
 
@@ -749,7 +749,7 @@ Mehrere offene Tabs arbeiten unabhängig. Das zuletzt gespeicherte Profil ist de
 
 #### 6.1. <a id="gemeinsamer-nativer-kern"></a>Gemeinsamer nativer Kern
 
-![TEO data flow and separate diagnostics](ref/09_teo_spec_draft_v2/assets/teo_data_flow.svg)
+![TEO data flow and separate diagnostics](ref/teo_data_flow.svg)
 
 *Ein nativer Datenstrom versorgt die bisherigen Ausgänge und den unabhängigen TEO-Zweig. Die Auswahl des Programmeinstiegs entscheidet über die normale Terminalausgabe.*
 

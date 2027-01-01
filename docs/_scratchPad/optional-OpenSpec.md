@@ -20,7 +20,7 @@ Nicht installiert, keine `openspec/`-Dateien im Repo.
 ## Offene Entscheidungen
 
 1. Einführen oder nicht.
-2. Pilotaufgabe. Der bisherige Vorschlag „Verhalten bei Verlust des J-Link während RTT“ ist inzwischen weitgehend geklärt (siehe `docs/rm/rtt.md`, Abschnitt „Direct RTT plus deferred UART without an RTT host“). Neuer Kandidat: der erste Anwendungsfall aus [CLI-Schnittstellen](optional-CLI-interfaces.md).
+2. Pilotaufgabe. Kandidat: der erste Anwendungsfall aus [CLI-Schnittstellen](optional-CLI-interfaces.md). Der Pilot im Anhang, „Verhalten bei Verlust des J-Link während RTT“, ist in `docs/rm/rtt.md` beschrieben (Abschnitt „Direct RTT plus deferred UART without an RTT host“).
 
 ## Nächste Schritte
 
