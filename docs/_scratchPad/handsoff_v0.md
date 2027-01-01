@@ -1,6 +1,6 @@
 # handsoff_v0 — Scratchpad-Übersicht und Arbeitsplan
 
-**Stand:** 2027-01-01 · **Branch:** `wip` · **HEAD:** `b953fc8e`
+**Stand:** 2027-01-01 · **Branch:** `wip` · in `main` seit PR #832
 **Zweck:** Einstiegspunkt nach längerer Pause. Bewertet alle Dateien in `docs/_scratchPad`, verweist auf die Detail-Handoffs und enthält die priorisierte Todo-Liste.
 
 ## Stand der Arbeit
@@ -75,4 +75,10 @@ Außerhalb des Scratchpads: Issue #805 (Windows Smart App Control blockiert `tri
 
 ## Nächster Schritt
 
-Issue #805: Windows Smart App Control blockiert die nicht signierte `trice.exe`. Signier-Optionen für die Release-Binaries prüfen und eine Empfehlung erarbeiten.
+Issue #805 (Windows Smart App Control blockiert die nicht signierte `trice.exe`):
+
+- Erledigt: Hinweise in Release-Notes und [project_resources.md](../rm/project_resources.md), Antwort im Issue, [CODE_SIGNING_POLICY.md](../../CODE_SIGNING_POLICY.md); mit PR #832 in `main`.
+- Offen (Nutzer): Antrag bei der SignPath Foundation stellen, MFA für GitHub prüfen.
+- Danach: Signierschritt für die Windows-`.exe` in `.github/workflows/goreleaser.yml` einbauen; Fallback Certum Open Source.
+
+Bis zur Zusage: Stufe 1 in [logger-benchmarks](https://github.com/rokath/logger-benchmarks) (PC).
