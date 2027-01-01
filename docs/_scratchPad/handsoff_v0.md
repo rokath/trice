@@ -1,34 +1,24 @@
 # handsoff_v0 — Scratchpad-Übersicht und Arbeitsplan
 
-**Stand:** 2026-12-31 · **Branch:** `wip` · **HEAD:** `06eed6a7` (Merge PR #828)
+**Stand:** 2027-01-01 · **Branch:** `wip` · **HEAD:** `b953fc8e`
 **Zweck:** Einstiegspunkt nach längerer Pause. Bewertet alle Dateien in `docs/_scratchPad`, verweist auf die Detail-Handoffs und enthält die priorisierte Todo-Liste.
 
-## Arbeitsbaum
+## Stand der Arbeit
 
-Die folgenden Änderungen (Punkt A1–A4 der Todo-Liste) sind in `100ba1eb`, `614065c8` und `7a9f9b13` committet:
+Alles Folgende ist auf `wip` committet und gepusht (letzter Stand `b953fc8e`):
 
-Änderung                     | Dateien
----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-Gelöscht (Duplikat/fremd)    | `RTK-ADAPT.v3(1).md`, `RTK-ADAPT.v3(2).md` (Codex-Rechnerkonfiguration), `handoff_publications.md` (identisch mit `handsoff_publications.md`)
-Gelöscht (nicht öffentlich)  | `Trice_ChatGPT_Projekt_und_CLI_Handoff.md` (ChatGPT-Organisation; CLI-Inhalt steckt in interfaces_v1)
-Gelöscht (ersetzt)           | `Trice_tlog_CLI_Architektur_Handoff.zip` (= altes CLI-Handoff ohne Bildlink)
-Gelöscht (erledigt)          | `handsoff_cijobs.md` (CI-Schedules sind entfernt), `handsoff_membrowse.md` (MemBrowse-Workflows und `docs/rm/memory_usage.md` vorhanden)
-Gelöscht: Ordner `obsolete/` | `_handsoff_tlog_CLI_Architektur.md`, `handsoff_tlog_out.md`, `handsoff_tlog_schnittstellendesign.md`, `handsoff_interfaces_v0.md` (laut interfaces_v1 dort übernommen)
-Bereinigt                    | `scratchPad.md`: entfallenen Punkt N04 und hinfälligen MVP-Punkt entfernt
-Bereinigt in `ref/`          | `14_Test_Optimization_Plan.md`: Anhang E (alte Übergabe) und #786-Status entfernt, ToC per `mdtoc` erneuert; `05_handsoff_interfaces_v1.md`: §11 (Löschkandidaten) und Verweise auf gelöschte Vorgänger entfernt; `06_handsoff_vcd-gtkw_v3.md`, `09_teo_spec_draft_v2/handsoff_TEO_v2.md`: Vorgänger-Zeile entfernt; `11_handsoff_bb/handsoff_bb.md`, interfaces_v1 §12: Scratchpad-Links relativ
-Umbenannt und gekürzt        | `handoff_Trice_GTKWave_Downloads.md` → `ref/07_handoff_Trice_GTKWave.md`; Download-Teil entfernt (durch `statistics.yml` erledigt)
-Nach `ref/` verschoben       | alle im Verzeichnis unten verlinkten Detaildateien, mit Nummernpräfix etwa in Abarbeitungsreihenfolge; Links angepasst
-Neu                          | `handsoff_v0.md` (diese Datei)
+Punkt  | Ergebnis
+------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A1–A4  | Scratchpad aufgeräumt: Duplikate, erledigte Handoffs und `obsolete/` gelöscht; Detaildateien nummeriert nach `ref/` verschoben. Gelöschtes bleibt in der Git-Historie.
+B5     | RTT + Deferred UART analysiert, Halt-Schleife in `src/trice.c` entfernt, Doku in [rtt.md](../rm/rtt.md).
+B6, B7 | TriceAbc-Skripte und -ReadMe, veraltete `NodeLib/nodeAbc.c` entfernt, Feature-Liste ergänzt.
+C8     | Benchmark-Plan in das eigene Repo [logger-benchmarks](https://github.com/rokath/logger-benchmarks) verschoben.
 
-Bewusst **nicht** geändert:
-
-- `ref/14_test_logs/*.zip` bleiben, weil [14_Test_Optimization_Plan.md](ref/14_Test_Optimization_Plan.md) sie verlinkt.
-- MVP-Punkt: Die genannte Datei `docs/TriceBind/Trice_bind_90_MVP_User_Manual.md` existiert nicht mehr. `docs/rm/bind.md` nennt „MVP“ nur im Testdateinamen `bindMVP2_test.go`; eine Umbenennung wäre Code-Refactoring und ist nicht beauftragt.
-- Gelöschte Dateien bleiben in der Git-Historie erhalten.
+Bewusst **nicht** geändert: `ref/14_test_logs/*.zip` (vom Testplan verlinkt); der Testname `bindMVP2_test.go` (Umbenennung wäre nicht beauftragtes Refactoring).
 
 ## Bewertung
 
-Es gibt deutlich mehr Spezifikation als Umsetzung. Die Entwürfe sind sorgfältig, aber TEO, TEE/TEM, VCD und die Bifurkationsdemo hängen fast alle am noch fehlenden `-out`-Kern. Empfehlung: **einen** großen Strang (`-out`) verfolgen und parallel den Benchmark als Außenwirkungsprojekt.
+Es gibt deutlich mehr Spezifikation als Umsetzung. Die Entwürfe sind sorgfältig, aber TEO, TEE/TEM, VCD und die Bifurkationsdemo hängen fast alle am noch fehlenden `-out`-Kern. Empfehlung: **einen** großen Strang (`-out`) verfolgen und parallel den Benchmark in [logger-benchmarks](https://github.com/rokath/logger-benchmarks) als Außenwirkungsprojekt.
 
 ## Verzeichnis der Scratchpad-Dateien
 
@@ -85,4 +75,4 @@ Außerhalb des Scratchpads: Issue #805 (Windows Smart App Control blockiert `tri
 
 ## Nächster Schritt
 
-Änderungen aus A reviewen und committen. Danach B5 beginnen.
+Issue #805: Windows Smart App Control blockiert die nicht signierte `trice.exe`. Signier-Optionen für die Release-Binaries prüfen und eine Empfehlung erarbeiten.
