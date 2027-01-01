@@ -1,6 +1,36 @@
-# Handoff: Trice Publication Strategy
+# Optionale Öffentlichkeitsarbeit: Artikel und Video
 
-## Goal
+**Stand:** 2027-01-01 · **Status:** Konzept.
+
+**Idee:** Technische Artikel und ein Video über Trice veröffentlichen. Die maßgebliche Fassung liegt in der Trice-Dokumentation; Medium und YouTube dienen der Reichweite.
+
+**Nutzen:** Mehr Nutzer und Beiträge, belegt mit nachvollziehbaren Messungen statt Werbeaussagen.
+
+## Abhängigkeiten
+
+Braucht                                                          | Warum
+---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------
+[logger-benchmarks](https://github.com/rokath/logger-benchmarks) | Messwerte für den ersten Artikel (eigenes Repo)
+[Bifurkationsdemo](optional-Bifurcation-demo.md)                 | anschauliches Material für ein Video
+Wartezeit nach der Embedded Online Conference                    | etwa sechs Monate für Material, das dem Vortrag weitgehend entspricht; normale Doku und Artikel zu einzelnen Themen sind nicht betroffen
+
+## Offene Entscheidungen
+
+1. Thema des ersten Artikels, falls er vor den Benchmark-Ergebnissen erscheinen soll.
+2. Wo die maßgebliche Fassung liegt: Seite in `docs/` oder GitHub Pages.
+
+## Nächste Schritte
+
+1. Benchmark in `logger-benchmarks` abwarten.
+2. Ersten Artikel nach dem Vorschlag im Anhang schreiben, in der Trice-Doku veröffentlichen, dann auf Medium spiegeln.
+
+Anhang: Handoff zur Publikationsstrategie.
+
+---
+
+## Anhang: Handoff: Trice Publication Strategy
+
+### Goal
 
 Create technically useful public material about Trice while keeping the canonical content under the Trice project's control and using external platforms mainly for reach and discovery.
 
@@ -12,7 +42,7 @@ The strategy should support:
 - YouTube for later video publication
 - conference-related publication constraints
 
-## Canonical source
+### Canonical source
 
 The preferred model is:
 
@@ -31,7 +61,7 @@ Reasons:
 - Source, examples and benchmarks can live next to the documentation.
 - External platforms can still provide discovery and reach.
 
-## Medium
+### Medium
 
 Medium can be useful for Trice, but only as an additional channel.
 
@@ -45,7 +75,7 @@ Recommended policy:
 
 The purpose of Medium here is discovery, not content ownership or monetization.
 
-## Suitable article style
+### Suitable article style
 
 Avoid a generic product-introduction article such as:
 
@@ -68,7 +98,7 @@ Possible themes:
 
 The article should explain engineering trade-offs, not merely advertise features.
 
-## Benchmark article
+### Benchmark article
 
 A particularly strong publication would accompany the reproducible benchmark project.
 
@@ -87,7 +117,7 @@ Key message:
 
 > Do not trust a hand-picked benchmark number. Run the benchmark, change the configuration and inspect the generated code yourself.
 
-## EOC publication constraint
+### EOC publication constraint
 
 The relevant correspondence is with the Embedded Online Conference (EOC), not FOSDEM.
 
@@ -99,9 +129,9 @@ Jacob Beningo clarified by email that:
 
 This was phrased as an encouragement rather than a mandatory copyright transfer or strict embargo.
 
-## Practical interpretation
+### Practical interpretation
 
-### Clearly safe to continue publishing
+#### Clearly safe to continue publishing
 
 - normal Trice documentation
 - README updates
@@ -112,7 +142,7 @@ This was phrased as an encouragement rather than a mandatory copyright transfer 
 - benchmark results
 - articles about individual Trice concepts or features
 
-### Publish with some care before the six-month period ends
+#### Publish with some care before the six-month period ends
 
 A substantial article is reasonable if it is not essentially a transcript or substitute for the complete EOC presentation.
 
@@ -123,7 +153,7 @@ Article = technical explanation, architecture, reproducible experiments
 EOC material = complete presentation flow, selected demos, narrative, recorded session
 ```
 
-### Prefer to delay
+#### Prefer to delay
 
 Until roughly six months after EOC publication/event, avoid independently publishing:
 
@@ -132,7 +162,7 @@ Until roughly six months after EOC publication/event, avoid independently publis
 - the complete talk script if it reproduces the presentation almost verbatim
 - a full slide-by-slide article that effectively substitutes for the conference material
 
-## YouTube
+### YouTube
 
 Recommended video policy:
 
@@ -142,7 +172,7 @@ Recommended video policy:
 - Link the video from the Trice repository/documentation.
 - Prefer a stable Trice documentation page as the canonical context page, with YouTube as the video host.
 
-## Publication sequence
+### Publication sequence
 
 A sensible sequence is:
 
@@ -156,7 +186,7 @@ A sensible sequence is:
 7. Link final video, article and benchmark from the Trice documentation.
 ```
 
-## Suggested first article
+### Suggested first article
 
 Working title:
 
@@ -182,7 +212,7 @@ Core content:
 
 This article would be useful independently of any conference and would remain valid as a long-term reference.
 
-## Tone
+### Tone
 
 Keep publications technical and falsifiable.
 
@@ -203,7 +233,7 @@ Avoid:
 - unsupported cycle-accuracy claims from simulators
 - marketing language such as "revolutionary" or "zero overhead"
 
-## Long-term objective
+### Long-term objective
 
 Create a small set of high-quality, durable Trice technical references rather than a high-volume blog.
 
