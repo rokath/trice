@@ -1145,6 +1145,129 @@ process.stdout.write(results.join(','));
 	}
 }
 
+// TestScriptPortabilityTriggers keeps branch pushes out of the script matrix:
+// an open PR already runs it, so an any-branch push trigger would request every
+// scarce macOS runner twice. Superseded runs must be cancelled for the same
+// reason, while manual dispatches keep their own group and always finish.
+func TestScriptPortabilityTriggers(t *testing.T) {
+	data, err := os.ReadFile("../.github/workflows/script-portability.yml")
+	require.NoError(t, err)
+	var workflow struct {
+		On          map[string]struct{ Branches []string }
+		Concurrency struct {
+			Group            string
+			CancelInProgress string `yaml:"cancel-in-progress"`
+		}
+	}
+	require.NoError(t, yaml.Unmarshal(data, &workflow))
+	assert.Len(t, workflow.On, 3)
+	assert.Equal(t, []string{"main"}, workflow.On["push"].Branches, "only main pushes run outside a PR")
+	assert.Contains(t, workflow.On, "pull_request")
+	assert.Empty(t, workflow.On["pull_request"].Branches, "PRs into any branch keep the full script matrix")
+	assert.Contains(t, workflow.On, "workflow_dispatch")
+	assert.Equal(t, "script-portability-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}", workflow.Concurrency.Group)
+	assert.Equal(t, "${{ github.event_name != 'workflow_dispatch' }}", workflow.Concurrency.CancelInProgress)
+}
+
+// evalWorkflowExpressions evaluates GitHub Actions expressions in Node for the
+// given PR author; an empty author models a push or dispatch without a PR.
+// Optional chaining reproduces Actions' null result for a missing pull_request
+// object instead of a JavaScript TypeError.
+func evalWorkflowExpressions(t *testing.T, author string, expressions ...string) []string {
+	t.Helper()
+	node, err := exec.LookPath("node")
+	require.NoError(t, err, "Node.js is an existing prerequisite of the native test plan")
+	args := append([]string{"-e", `
+const vm = require('node:vm');
+const [author, ...expressions] = process.argv.slice(1);
+const event = author ? {pull_request: {user: {login: author}}} : {};
+const results = expressions.map(expression => String(vm.runInNewContext(
+  expression.trim().replace(/^\$\{\{|\}\}$/g, '').replaceAll('github.event.pull_request.user.login', 'github.event.pull_request?.user?.login'),
+  {github: {event}}, {timeout: 1000})));
+process.stdout.write(JSON.stringify(results));
+`, author}, expressions...)
+	out, err := exec.Command(node, args...).CombinedOutput()
+	require.NoError(t, err, string(out))
+	var results []string
+	require.NoError(t, yaml.Unmarshal(out, &results), string(out))
+	return results
+}
+
+// TestDependabotPRsSkipMacOSRunners checks that Dependabot PRs drop exactly the
+// macOS matrix entries and the native macOS archive job, while human PRs and
+// pushes keep every platform. Dependabot only changes dependency pins, and
+// macOS runner capacity is the usual cause of jobs that never start.
+func TestDependabotPRsSkipMacOSRunners(t *testing.T) {
+	type matrixJob struct {
+		If       string
+		Strategy struct {
+			Matrix struct {
+				OS      []string
+				Exclude []struct{ OS string }
+			}
+		}
+	}
+	for _, tc := range []struct{ file, job, macOS string }{
+		{"script-portability.yml", "scripts", "macos-latest"},
+		{"native-tests.yml", "native", "macos-26"},
+		{"install-checks.yml", "checkout-install", "macos-latest"},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", tc.file))
+			require.NoError(t, err)
+			var workflow struct{ Jobs map[string]matrixJob }
+			require.NoError(t, yaml.Unmarshal(data, &workflow))
+			matrix := workflow.Jobs[tc.job].Strategy.Matrix
+			require.Contains(t, matrix.OS, tc.macOS, "macOS stays in the matrix for all other events")
+			require.Len(t, matrix.Exclude, 1)
+			exclude := matrix.Exclude[0].OS
+			for _, author := range []struct{ name, login, want string }{
+				{"dependabot_pr", "dependabot[bot]", tc.macOS},
+				{"human_pr", "rokath", ""},
+				{"push_or_dispatch", "", ""},
+			} {
+				assert.Equal(t, []string{author.want}, evalWorkflowExpressions(t, author.login, exclude), author.name)
+			}
+		})
+	}
+	data, err := os.ReadFile("../.github/workflows/install-checks.yml")
+	require.NoError(t, err)
+	var installChecks struct{ Jobs map[string]matrixJob }
+	require.NoError(t, yaml.Unmarshal(data, &installChecks))
+	native := installChecks.Jobs["install-check-macos-native"].If
+	assert.Equal(t, []string{"false"}, evalWorkflowExpressions(t, "dependabot[bot]", native))
+	assert.Equal(t, []string{"true"}, evalWorkflowExpressions(t, "rokath", native))
+	assert.Equal(t, []string{"true"}, evalWorkflowExpressions(t, "", native))
+}
+
+// TestInstallCheckMacOSAcceptsOnlyDependabotSkip runs the required aggregate
+// step: a skipped native macOS check passes only for Dependabot PRs, and every
+// failure or cancellation still fails the check.
+func TestInstallCheckMacOSAcceptsOnlyDependabotSkip(t *testing.T) {
+	step := workflowShellStep(t, "install-checks.yml", "Require both native macOS package checks")
+	for _, tc := range []struct {
+		name, result, dependabot string
+		pass                     bool
+	}{
+		{"native_success", "success", "false", true},
+		{"dependabot_skip", "skipped", "true", true},
+		{"unexpected_skip", "skipped", "false", false},
+		{"dependabot_failure", "failure", "true", false},
+		{"dependabot_cancelled", "cancelled", "true", false},
+		{"human_failure", "failure", "false", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := runFixture(t, t.TempDir(), step, map[string]string{"NATIVE_RESULT": tc.result, "DEPENDABOT_PR": tc.dependabot})
+			if tc.pass {
+				assert.NoError(t, err, out)
+			} else {
+				assert.Error(t, err, out)
+				assert.Contains(t, out, "did not complete successfully: "+tc.result)
+			}
+		})
+	}
+}
+
 // TestPeriodicWorkflowTriggers keeps scheduled coverage out of the acceptance
 // path and checks that the maintenance canary remains monthly and manual.
 func TestPeriodicWorkflowTriggers(t *testing.T) {

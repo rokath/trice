@@ -28,6 +28,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
+        # Dependabot PRs only change dependency pins. Skip the scarce macOS
+        # runner there; main pushes and other PRs still test macOS. An empty
+        # exclude value matches no matrix entry.
+        exclude:
+          - os: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'macos-26' || '' }}
     uses: ./.github/workflows/native-tests-reusable.yml
     with:
       runner: ${{ matrix.os }}
