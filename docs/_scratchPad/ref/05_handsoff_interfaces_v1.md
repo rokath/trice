@@ -1518,7 +1518,7 @@ Das Ergaenzen von `-port udp-multicast://...` oder `tcp-listen://...` ist eine *
 ### Primärquellen auf `wip` (17.11.2026)
 
 - [`handsoff_vcd-gtkw_v3.md`](06_handsoff_vcd-gtkw_v3.md): VCD/GTKWave-Signalidentitaet, Zeitbasis, Demo, Tests.
-- [`handsoff_MCU-Simulation.md`](12_handsoff_MCU-Simulation.md), [`handsoff_benchmark.md`](03_handsoff_benchmark.md), [`handsoff_publications.md`](04_handsoff_publications.md), [`Test_Optimization_Plan.md`](14_Test_Optimization_Plan.md): gesichtet, thematisch getrennt.
+- [`handsoff_MCU-Simulation.md`](12_handsoff_MCU-Simulation.md), [logger-benchmarks](https://github.com/rokath/logger-benchmarks), [`handsoff_publications.md`](04_handsoff_publications.md), [`Test_Optimization_Plan.md`](14_Test_Optimization_Plan.md): gesichtet, thematisch getrennt.
 
 ### Ist-Verifikation aus CLI und Code
 

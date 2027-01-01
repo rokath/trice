@@ -36,7 +36,6 @@ Datei                                                                           
 ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------- | ---------
 [_01_trice-rtt-deferred-handoff.md](ref/_01_trice-rtt-deferred-handoff.md)                                             | Voller RTT-Puffer vs. Deferred UART bei `TRICE_PROTECT`      | Erledigt: Analyse, Fix, Doku                 | B5
 [_02_scratchPad.md](ref/_02_scratchPad.md)                                                                             | Kleine Wünsche: TriceAbc-Skripte, Feature-Liste, -sl/-ce     | Erledigt                                     | B6, B7
-[03_handsoff_benchmark.md](ref/03_handsoff_benchmark.md)                                                               | Reproduzierbarer Trice-vs-printf-Benchmark                   | Konzept                                      | C8
 [04_handsoff_publications.md](ref/04_handsoff_publications.md)                                                         | Publikationsstrategie, Artikel, Video                        | Konzept, hängt am Benchmark                  | C9
 [05_handsoff_interfaces_v1.md](ref/05_handsoff_interfaces_v1.md)                                                       | `-out`, `-ctrl`, DS, raw-Fan-out, Migration; §13 Arbeitsplan | Design v1, `-out` existiert noch nicht       | D10
 [05_trice_raw_fanout_A0_A1_A2.svg](ref/05_trice_raw_fanout_A0_A1_A2.svg), [05_Control-API.svg](ref/05_Control-API.svg) | Grafiken zu interfaces_v1                                    | Medienquelle                                 | —
@@ -66,8 +65,8 @@ Dateien in `ref/`, deren Aufgabe abgearbeitet ist, beginnen mit `_`.
 
 **C. Mittel, Außenwirkung**
 
-8. Benchmark `TriceVsPrintf`: zuerst nativ auf dem PC, dann G0B1. Details: [03_handsoff_benchmark.md](ref/03_handsoff_benchmark.md).
-9. Erster Artikel nach [04_handsoff_publications.md](ref/04_handsoff_publications.md), sobald der Benchmark steht.
+8. ~~Benchmark~~ — verschoben in das eigene Repo [logger-benchmarks](https://github.com/rokath/logger-benchmarks).
+9. Erster Artikel nach [04_handsoff_publications.md](ref/04_handsoff_publications.md), sobald der Benchmark in [logger-benchmarks](https://github.com/rokath/logger-benchmarks) steht.
 
 **D. Groß, Architektur**
 
@@ -78,7 +77,7 @@ Dateien in `ref/`, deren Aufgabe abgearbeitet ist, beginnen mit `_`.
 **E. Später oder optional**
 
 13. TEO, dann TEE/TEM und Host Breakpoints, erst nach `-out`.
-14. LabWired-Machbarkeitstest, am ehesten zusammen mit einem AVR-Benchmark.
+14. LabWired-Machbarkeitstest für Trice-Demos; ein AVR-Benchmark gehört nach [logger-benchmarks](https://github.com/rokath/logger-benchmarks).
 15. OpenSpec höchstens als Pilot für Punkt 10.
 16. macOS-Job-Retry nur bei erneuten Abbrüchen; Download-Statistik ist durch `statistics.yml` abgedeckt.
 
