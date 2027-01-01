@@ -23,6 +23,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        # Dependabot PRs only change dependency pins. Skip the scarce macOS
+        # runner there; other PRs still test macOS. An empty exclude value
+        # matches no matrix entry.
+        exclude:
+          - os: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'macos-latest' || '' }}
 
     steps:
       - name: Checkout
@@ -288,7 +293,14 @@ jobs:
       - name: Require both native macOS package checks
         env:
           NATIVE_RESULT: ${{ needs.install-check-macos-native.result }}
+          DEPENDABOT_PR: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
         run: |
+          # Dependabot PRs skip the native macOS jobs on purpose; any other
+          # skip, failure or cancellation still fails this required check.
+          if [ "$NATIVE_RESULT" = skipped ] && [ "$DEPENDABOT_PR" = true ]; then
+            echo "Native macOS archive verification skipped for a Dependabot PR."
+            exit 0
+          fi
           if [ "$NATIVE_RESULT" != success ]; then
             echo "Native macOS archive verification did not complete successfully: $NATIVE_RESULT"
             exit 1
@@ -298,6 +310,8 @@ jobs:
     name: macOS Archive (${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
     needs: build-artifacts
+    # Dependabot PRs only change dependency pins; skip the scarce macOS runners.
+    if: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
     timeout-minutes: 10
     strategy:
       fail-fast: false

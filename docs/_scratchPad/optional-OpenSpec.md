@@ -1,11 +1,45 @@
-# Handoff: OpenSpec für Trice und Codex
+# Optionale Arbeitsweise: OpenSpec
+
+**Stand:** 2027-01-01 · **Status:** Vorschlag, nicht eingeführt.
+
+**Idee:** Größere Änderungen mit [OpenSpec](https://github.com/Fission-AI/OpenSpec) planen: erst Anforderungen, Entwurf und Aufgaben als Dateien im Repo festhalten und prüfen, dann mit dem Coding-Agenten umsetzen und gegen die Anforderungen testen.
+
+**Nutzen:** Weniger Missverständnisse bei Änderungen mit vielen Wechselwirkungen, z. B. Puffer, RTT, CLI oder Konfigurationsmatrix. Für kleine Fixes zu aufwendig.
+
+## Abhängigkeiten
+
+Braucht         | Warum
+--------------- | -----------------------------------------------------------------
+nichts in Trice | Werkzeug für die Arbeitsweise; Node.js-Installation lokal nötig
+Passt zu        | AGENTS.md und `handsoff_<tag>.md` als Ergänzung, nicht als Ersatz
+
+## Ist-Zustand
+
+Nicht installiert, keine `openspec/`-Dateien im Repo.
+
+## Offene Entscheidungen
+
+1. Einführen oder nicht.
+2. Pilotaufgabe. Kandidat: der erste Anwendungsfall aus [CLI-Schnittstellen](optional-CLI-interfaces.md). Der Pilot im Anhang, „Verhalten bei Verlust des J-Link während RTT“, ist in `docs/rm/rtt.md` beschrieben (Abschnitt „Direct RTT plus deferred UART without an RTT host“).
+
+## Nächste Schritte
+
+1. Pilot wählen.
+2. OpenSpec lokal installieren, für den Pilot einen Vorschlag erstellen, reviewen, umsetzen.
+3. Nach dem Pilot entscheiden, ob es dauerhaft genutzt wird.
+
+Anhang: Handoff zu OpenSpec.
+
+---
+
+## Anhang: Handoff: OpenSpec für Trice und Codex
 
 **Stand:** 14. November 2026  
 **Zweck:** Zusammenfassung und Arbeitsgrundlage für einen späteren Chat bzw. einen Coding-Agenten.  
 **Projekt:** [Trice](https://github.com/rokath/trice)  
 **Status:** Konzept und Einführungsvorschlag. OpenSpec wurde im Rahmen dieses Hand-offs **nicht** installiert, und das Trice-Repository wurde **nicht** verändert.
 
-## 1. Was ist OpenSpec?
+### 1. Was ist OpenSpec?
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) ist ein Open-Source-Werkzeug von Fission AI für **Spec-Driven Development (SDD)** mit KI-Coding-Assistenten, darunter Codex. Es organisiert Anforderungen, Entwurfsentscheidungen und Implementierungsschritte als versionierbare Dateien im Projekt.
 
@@ -24,7 +58,7 @@ Typischer Ablauf:
 
 OpenSpec ist **kein** Compiler, Testframework und kein Garant für korrekten Code. Die Qualität der Spezifikation und der Tests bleibt entscheidend.
 
-## 2. Warum für Trice interessant?
+### 2. Warum für Trice interessant?
 
 Trice ist ein konfigurierbares C-basiertes Embedded-Tracing-/Logging-System mit Host-Werkzeugen. Bei größeren Änderungen bestehen mehrere, leicht zu übersehende Wechselwirkungen:
 
@@ -38,7 +72,7 @@ Bislang werden Aufgaben für Codex oft in freien `handsoff_*.md`-Dateien beschri
 **Sinnvolle Einsatzfälle:** CLI-Umbauten, Buffering/RTT-Verhalten, Konfigurationsmatrix, API-Änderungen, neue Host-/Target-Funktionen.  
 **Eher nicht sinnvoll:** kleine, lokal eindeutige Bugfixes oder reine Textkorrekturen; der Spezifikationsaufwand sollte proportional zum Risiko bleiben.
 
-## 3. Dateien im Repository
+### 3. Dateien im Repository
 
 Schematisches Beispiel für einen Änderungsordner (Details hängen vom konfigurierten OpenSpec-Schema und der Version ab):
 
@@ -63,7 +97,7 @@ Das ist **ein illustratives Layout**, keine Behauptung, dass diese Dateien berei
 
 Die Spezifikationsdateien sollten zusammen mit den Codeänderungen in Git versioniert werden. Sie erklären später, *warum* eine Implementierung so gestaltet wurde.
 
-## 4. Installation und Initialisierung auf dem Mac
+### 4. Installation und Initialisierung auf dem Mac
 
 Für einen Mac mit Homebrew:
 
@@ -105,7 +139,7 @@ openspec update --dry-run
 
 `openspec update` aktualisiert die erzeugten Agent-Anweisungen eines bereits initialisierten Projekts. Ein Update der CLI und das Aktualisieren der Projektintegration sind getrennte Schritte.
 
-## 5. OpenSpec in Codex benutzen
+### 5. OpenSpec in Codex benutzen
 
 **Unterscheidung:** `openspec ...` wird im **Terminal** ausgeführt; OpenSpec-Skills werden im **Codex-Chat** aufgerufen.
 
@@ -132,13 +166,13 @@ Aeltere Beispiele in Dokumentation oder im Netz verwenden `/opsx:propose` usw. D
 
 Bei größeren Arbeiten können neue Codex-Sessions auf die im Repository gespeicherten Spezifikationen zurückgreifen, statt ausschließlich vom Chatverlauf abzuhängen.
 
-## 6. Erster Pilot für Trice: J-Link-Verlust bei RTT
+### 6. Erster Pilot für Trice: J-Link-Verlust bei RTT
 
 **Mögliche Pilotaufgabe:** Erwartetes Verhalten von Trice beim Trennen eines J-Link/Debug-Probes während RTT-Ausgabe definieren und gegebenenfalls verbessern.
 
 Das Beispiel ist ein **Kandidat**, kein bereits beschlossener Änderungswunsch. Insbesondere darf der Coding-Agent aus den folgenden Fragen **keine bestehenden Garantien erfinden**.
 
-### Vor der Implementierung klären
+#### Vor der Implementierung klären
 
 - Was ist das dokumentierte Ist-Verhalten in Direct und Deferred Mode?
 - Welche Buffer-Arten sind beteiligt, welche laufen voll, und was passiert dann mit Records?
@@ -149,7 +183,7 @@ Das Beispiel ist ein **Kandidat**, kein bereits beschlossener Änderungswunsch. 
 - Was ist die erwartete Politik für Record-Verlust, Reihenfolge und Fehlermeldung?
 - Wie lässt sich das ohne physisches Abziehen reproduzierbar testen?
 
-### Mögliche Akzeptanzkriterien (erst nach technischer Klärung verbindlich)
+#### Mögliche Akzeptanzkriterien (erst nach technischer Klärung verbindlich)
 
 - Für jeden betroffenen Modus ist das Verhalten bei Host-Verlust und -Wiederkehr beschrieben.
 - Die getroffene Entscheidung über Blockieren, Verwerfen oder Puffern ist explizit und begründet.
@@ -158,7 +192,7 @@ Das Beispiel ist ein **Kandidat**, kein bereits beschlossener Änderungswunsch. 
 - Keine nicht beabsichtigten Änderungen an UART oder `TRICE_OFF`.
 - Dokumentation und Ergebnisse der Tests passen zur Implementierung.
 
-### Beispielprompt für Codex
+#### Beispielprompt für Codex
 
 ```text
 $openspec-propose
@@ -183,7 +217,7 @@ Zeige offene technische Entscheidungen und erforderliche Rückfragen.
 
 Der Agent sollte sein Ist-Verhalten aus dem **tatsächlichen Repository** und den Tests ableiten, nicht aus dieser Hand-off-Datei.
 
-## 7. Zusammenspiel mit AGENTS.md und handsoff-Dateien
+### 7. Zusammenspiel mit AGENTS.md und handsoff-Dateien
 
 | Instrument | Rolle |
 |---|---|
@@ -195,7 +229,7 @@ Der Agent sollte sein Ist-Verhalten aus dem **tatsächlichen Repository** und de
 
 Keine Informationen blind duplizieren. Zum Beispiel sollten allgemeine Trice-Build-/Testregeln in `AGENTS.md` stehen, während eine einzelne RTT-Verhaltensänderung in OpenSpec spezifiziert wird.
 
-## 8. Einführungsempfehlung und Abnahmekriterien
+### 8. Einführungsempfehlung und Abnahmekriterien
 
 **Klein anfangen:** Zunächst einen einzigen überschaubaren Pilot-Change auswählen. Bestehende Trice-Workflows nicht gleichzeitig umbauen.
 
@@ -210,7 +244,7 @@ Erfolgreich ist der Versuch, wenn:
 
 Wenn diese Vorteile nicht eintreten, für einfache Änderungen weiter direkt mit Codex arbeiten.
 
-## 9. Nächste Schritte für einen späteren Agenten
+### 9. Nächste Schritte für einen späteren Agenten
 
 - **Nicht blind installieren oder implementieren.** Zuerst lokale Version, Repositorystatus und bestehende Instruktionen prüfen.
 - Aktuelle offizielle OpenSpec-Dokumentation mit installierter Version abgleichen.
@@ -219,7 +253,7 @@ Wenn diese Vorteile nicht eintreten, für einfache Änderungen weiter direkt mit
 - Einen Change **nur spezifizieren**, zur Begutachtung vorlegen und erst nach Freigabe anwenden.
 - Vorhandene CI-/Testmatrix berücksichtigen, ohne unnötige riesige Testquellen zum Maßstab für alle Beispiele zu machen.
 
-## 10. Quellen
+### 10. Quellen
 
 - Projekt: https://github.com/Fission-AI/OpenSpec
 - Dokumentationsübersicht: https://openspec.dev/docs

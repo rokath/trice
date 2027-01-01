@@ -1,47 +1,50 @@
-# Test Optimierungsplan
+# Optionale Verbesserung: Testlaufzeit und CI-Stabilität
+
+**Stand:** 2027-01-01 · **Status:** Plan, Optimierungen offen.
+
+**Idee:** Die vollständige Testsuite (`./scripts/testAll.sh full`) schneller machen und die CI robuster, ohne Testabdeckung zu verlieren. Gemessene reine Testzeiten: Windows 210 min 25 s, Debian 76 min 33 s, ARM-Mac 75 min 47 s (November 2026).
+
+**Nutzen:** Schnellere Rückmeldung bei PRs und Releases; weniger Abbrüche an den CI-Zeitgrenzen.
+
+## Abhängigkeiten
+
+Keine. Unabhängig von allen anderen Ideen.
+
+## Offene Punkte
+
+Punkt | Inhalt
+----- | ----------------------------------------------------------------------------------------------------
+S2    | vollständige native Läufe auf allen Plattformen abnehmen, einschließlich Intel-macOS und Race-Tests
+L1    | feste Logpfade, ZIP-Archiv nach jedem Lauf
+P1–P8 | Messbasis, Toolcache, weniger Mehrfachläufe, mehr Bulk-Tests, Worker, Aufteilung in CI-Jobs, Abnahme
+O1    | Compilerabdeckung gesondert bewerten
+HW    | automatisierte Tests auf echten Boards, z. B. RTT und UART
+Retry | abgebrochene macOS-Runner-Jobs gezielt neu starten, nur bei wiederholten Abbrüchen
+
+## Nächste Schritte
+
+1. S2 abschließen.
+2. Danach L1 und die Optimierungen einzeln, jeweils nach eigenem Startauftrag.
+
+Anhänge: Testoptimierungsplan mit Messdaten und Notiz zu macOS-Runner-Abbrüchen.
+
+---
+
+## Anhang: Test Optimierungsplan
 
 Stand: 2026-11-11. Status: S1 und der Go-Paketsuchfix sind umgesetzt. Der lokale ARM-Mac-Full-Lauf vom 2026-11-10 besteht einschließlich Zustandsprüfung. Weitere S2-Nachweise und Optimierungen sind offen.
 
 Zuerst vollständige, fehlerfreie Testläufe auf Windows, Linux und macOS sichern. Dafür zunächst einen kleinen CI-Fix umsetzen und abnehmen. Erst danach Laufzeiten und Logablage verbessern. Testumfang, verständliche Fehlerdiagnosen und einfache Bedienung bleiben erhalten.
 
 <h2>ToC</h2>
-<!-- mdtoc -->
 
-- [1. Hinweis](#hinweis)
-- [2. Empfehlung](#empfehlung)
-- [3. Abarbeitungsstufen](#abarbeitungsstufen)
-- [4. Nächster Auftrag und Freigabe](#nächster-auftrag-und-freigabe)
-- [5. Anhang A Messdaten und Vergleich](#anhang-a-messdaten-und-vergleich)
-  - [5.1. Bisherige Ausgangsbefunde](#bisherige-ausgangsbefunde)
-  - [5.2. Wichtige Details des Windows Laufs](#wichtige-details-des-windows-laufs)
-  - [5.3. Vergleich der drei lokalen Läufe](#vergleich-der-drei-lokalen-läufe)
-- [6. Anhang B Stufendetails](#anhang-b-stufendetails)
-  - [6.1. Stabilisierung vor Optimierung](#stabilisierung-vor-optimierung)
-  - [6.2. Logablage und Archivierung vereinfachen](#logablage-und-archivierung-vereinfachen)
-  - [6.3. Messdaten und Testabdeckung erfassen](#messdaten-und-testabdeckung-erfassen)
-  - [6.4. Zuschnitt und Reihenfolge entscheiden](#zuschnitt-und-reihenfolge-entscheiden)
-  - [6.5. Toolcache und Fortschritt absichern](#toolcache-und-fortschritt-absichern)
-  - [6.6. Mehrfachausführungen bewerten und reduzieren](#mehrfachausführungen-bewerten-und-reduzieren)
-  - [6.7. PC Ausführungskosten verringern](#pc-ausführungskosten-verringern)
-  - [6.8. Vorhandene Worker Parallelisierung abstimmen](#vorhandene-worker-parallelisierung-abstimmen)
-  - [6.9. Teilweise Aufteilung in CI Jobs erproben](#teilweise-aufteilung-in-ci-jobs-erproben)
-  - [6.10. Ergebnisse abnehmen und dokumentieren](#ergebnisse-abnehmen-und-dokumentieren)
-  - [6.11. Compilerabdeckung gesondert entscheiden](#compilerabdeckung-gesondert-entscheiden)
-- [7. Anhang C Jobaufteilung und technische Grenzen](#anhang-c-jobaufteilung-und-technische-grenzen)
-  - [7.1. Bedienung und Pflege begrenzen](#bedienung-und-pflege-begrenzen)
-  - [7.2. Verbindliche Grenzen](#verbindliche-grenzen)
-- [8. Anhang D Entscheidungen und Fortschritt](#anhang-d-entscheidungen-und-fortschritt)
-
-<!-- numbering=true min=2 max=4 slug=github anchor=true link=true toc=true bullets=auto -->
-<!-- /mdtoc -->
-
-## 1. <a id="hinweis"></a>Hinweis
+### 1. <a id="hinweis"></a>Hinweis
 
 Für geräteübergreifende Vergleiche soll künftig jeder Testlauf einen festen Ordner `temp/log/testAll/` mit festen Unterordnern, etwa `l432/`, verwenden. Auch intern sollen die Lognamen ohne Zufallsteile auskommen. Nach jedem Lauf, einschließlich FAIL oder Abbruch, soll ein ZIP mit Datum, Uhrzeit einschließlich Sekunden und Betriebssystem im Namen entstehen, etwa `2026-11-10_18-33-12_macos_full.zip`. Die zugehörige Konsolenausgabe gehört als Überblick hinein.
 
 Vor dem nächsten Lauf sollen die bisherigen entpackten Logs entfernt werden; vorhandene ZIPs bleiben erhalten. Aufräumen erst nach abgeschlossener Zustandswiederherstellung und erfolgreicher Archivierung, ohne aktive Läufe anzutasten. Diese Änderung ist als **L1 nach der Stabilisierung** vorgemerkt; der erste CI-Fix ändert keine Logpfade und löscht keine Dateien.
 
-## 2. <a id="empfehlung"></a>Empfehlung
+### 2. <a id="empfehlung"></a>Empfehlung
 
 **Zunächst S1 und S2: den bestehenden vollständigen Ablauf mit ausreichendem, begrenztem CI-Zeitbudget abschließen lassen.** Der lokale Windows-Lauf benötigt bereits 210 min 25 s reine Testzeit. Im Nachtlauf vom 2026-11-10 erreichen inzwischen Windows und Intel-macOS das 180-Minuten-Limit, jeweils erst in der letzten Clang-Matrix; die ersten 24 Stufen bestehen. Ein Testumbau ist daraus nicht als notwendiger erster Fix abzuleiten.
 
@@ -55,9 +58,9 @@ Dieser Übergangsfix spart keine Rechenzeit. Er vermeidet zunächst einen größ
 
 Ein gemeinsamer Einstieg und eine zentrale Stufenliste bleiben erhalten. Lokale Standardbedienung und PR-Auswahl `quick` ändern sich durch den Stabilisierungsfix nicht.
 
-Dieser Plan ist die **alleinige Arbeitsgrundlage für diese Optimierungsaufgabe**. Die Regeln in [AGENTS.md](../../../AGENTS.md) gelten weiterhin.
+Dieser Plan ist die **alleinige Arbeitsgrundlage für diese Optimierungsaufgabe**. Die Regeln in [AGENTS.md](../../AGENTS.md) gelten weiterhin.
 
-## 3. <a id="abarbeitungsstufen"></a>Abarbeitungsstufen
+### 3. <a id="abarbeitungsstufen"></a>Abarbeitungsstufen
 
 Stufe | Aufgabe                                  | Ergebnis
 ----- | ---------------------------------------- | ----------------------------------------------
@@ -76,7 +79,7 @@ O1    | Compilerabdeckung gesondert bewerten     | Optional; keine automatische 
 
 **Reihenfolge:** zuerst S1, danach S2. Bis S2 erfolgreich ist, keine Optimierungsstufe beginnen; weitere echte Testfehler zunächst einzeln beheben. Der Logvergleich aus P1 und der Reihenfolgevorschlag aus P2 sind jetzt dokumentiert. Die vollständige Testlandkarte und die Auswahl späterer Optimierungen bleiben offen. Danach L1 und jeweils eine ausgewählte Optimierung bearbeiten; P7 benötigt einen eigenen Auftrag. Details stehen in Anhang B.
 
-## 4. <a id="nächster-auftrag-und-freigabe"></a>Nächster Auftrag und Freigabe
+### 4. <a id="nächster-auftrag-und-freigabe"></a>Nächster Auftrag und Freigabe
 
 **S1 ist umgesetzt und fokussiert geprüft.** Der nächste Auftrag ist S2: vollständige native CI-Läufe starten oder die vom Nutzer gestarteten Läufe auswerten. Dafür auf ein eigenes Startkommando warten. Keine Jobaufteilung oder andere Optimierung vorziehen.
 
@@ -86,19 +89,19 @@ Der folgende, vom Nutzer gestartete ARM-Mac-Lauf `testAll.0c9iWM` bestand vollst
 
 Planprüfung und vergleichende Loganalyse sind erledigt. Für S1 wurden der Workflow und sein gezielter Regressionstest geändert; vollständige Testläufe, Benchmarks und CI-Dispatch wurden nicht gestartet. Jede weitere Umsetzungsstufe wartet auf ihr eigenes Startkommando. „P4 konkretisieren“ bleibt Planarbeit; „P4 umsetzen“ beauftragt diese Stufe. Teststreichungen, Compilerabdeckung, vollständige Abschlussläufe, Git-Ausführung und Release-/Issue-Aktionen benötigen ihre ausdrückliche Beauftragung.
 
-## 5. <a id="anhang-a-messdaten-und-vergleich"></a>Anhang A Messdaten und Vergleich
+### 5. <a id="anhang-a-messdaten-und-vergleich"></a>Anhang A Messdaten und Vergleich
 
-### 5.1. <a id="bisherige-ausgangsbefunde"></a>Bisherige Ausgangsbefunde
+#### 5.1. <a id="bisherige-ausgangsbefunde"></a>Bisherige Ausgangsbefunde
 
 Ausgangsstand vor S1: `wip`, HEAD `2d58d4ea92b56884013ba31259bb6a78592c0445`. Bis dahin sind seit `3719635e` nur Changelog und Scratchpad-Dokumente/-Archive geändert worden. S1 und der Go-Paketsuchfix sind inzwischen committet. Der aktuelle Mac-Lauf verwendet `c4a06890`; die Ausgangsarchive stammen vom früheren Testcode-Stand.
 
 Archivierte Ausgangsbasis sind diese drei ZIPs mit jeweils **412 Dateien**, darunter Zusammenfassung, `results.json`, `steps.tsv`, Go-JSON-/Build-Protokolle, `coverage.out`, **252 PC- und 101 L432-Konfigurationslogs**. Relative Pfade und Originalinhalte sind erhalten. Generierte Quellen, Cache-Inhalte, Binärdateien und Zustandssnapshots sind ausgeschlossen.
 
-Lauf und Archiv                                                 | Testzeit     | Vorbereitung | Ergebnis
---------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
-[Windows, 2026-11-09](14_test_logs/2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
-[ARM-Mac, 2026-11-09](14_test_logs/2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
-[Debian, 2026-11-10](14_test_logs/2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
+Lauf und Archiv                                                     | Testzeit     | Vorbereitung | Ergebnis
+------------------------------------------------------------------- | ------------ | ------------ | --------------------------------------
+[Windows, 2026-11-09](ref/testAll_2026-11-09_windows_full.zip) | 210 min 25 s | 1 min 08 s   | 25 Stufen und Zustandsvergleich PASS
+[ARM-Mac, 2026-11-09](ref/testAll_2026-11-09_macos_full.zip)   | 90 min 29 s  | 16 min 51 s  | 25 Stufen und Zustandsvergleich PASS
+[Debian, 2026-11-10](ref/testAll_2026-11-10_debian_full.zip)   | 76 min 33 s  | 1 min 41 s   | 25 Stufen PASS; Zustandsvergleich FAIL
 
 Commit-Zuordnung: macOS `3719635e`; Windows `tools.log` nennt `3719635e`, `results.json` nennt `dd15c207`. Beide Commits haben denselben Git-Tree. Debian nennt in beiden Dateien `f713ceab`; `dirty: true`, mit nachgewiesener Änderung dieser Plandatei während des Laufs. Gegenüber `3719635e` unterscheiden sich auch dort nur Changelog und Plan. Die drei Archive sind somit für den getrackten Testcode vergleichbar; Betriebssystem, Compiler, Worker und Cachebedingungen unterscheiden sich weiterhin.
 
@@ -112,7 +115,7 @@ Die Übergabe dokumentiert für CI vollständige PASS-Läufe auf Linux, Windows 
 
 Der Vergleich in 5.3 verwendet die neuen Mac-Werte vom 10.11. Das Mac-ZIP vom 09.11. bleibt als älterer Ausgangsnachweis erhalten.
 
-### 5.2. <a id="wichtige-details-des-windows-laufs"></a>Wichtige Details des Windows Laufs
+#### 5.2. <a id="wichtige-details-des-windows-laufs"></a>Wichtige Details des Windows Laufs
 
 - Tatsächlich gewählte Compiler: **WinLibs GCC 16.2.0**, **Clang 23.1.3**, Target `x86_64-w64-windows-gnu`; ARM-GCC **15.2.1**. CMake **4.4.4** wurde wiederverwendet.
 - Die anfänglichen `INCOMPLETE`-Meldungen zu TDM-GCC 10.3.0 und systemweitem LLVM 21.1.7 betreffen verworfene Kandidaten. Die anschließenden Laufzeitproben mit den ausgewählten Compilern und der vollständige Lauf bestanden.
@@ -134,11 +137,11 @@ TestPCCacheOverlayRealCGOBuilds           | nicht ausgewählt | 88,81    | 89,19
 
 Gleiche Testnamen belegen hier wiederholte Ausführung, aber nicht automatisch identische Bedingungen oder verzichtbare Nachweise. Einzeltest- und Paketzeiten können sich durch Parallelität oder Verschachtelung überlappen und dürfen nicht ungeprüft addiert werden. Die Rohdaten stammen aus den vorhandenen JSON-Dateien der Stufen 515, 540 und 550 im oben genannten Laufverzeichnis.
 
-### 5.3. <a id="vergleich-der-drei-lokalen-läufe"></a>Vergleich der drei lokalen Läufe
+#### 5.3. <a id="vergleich-der-drei-lokalen-läufe"></a>Vergleich der drei lokalen Läufe
 
 Zeiten in `hh:mm:ss`. „Test + Vorbereitung“ addiert die beiden gemeldeten Dauern.
 
-Prüfung / Kennzahl               | [Windows 09.11.2026](14_test_logs/2026-11-09_windows_full.zip) | [Debian 10.11.2026](14_test_logs/2026-11-10_debian_full.zip) | ARM-Mac 10.11.2026
+Prüfung / Kennzahl               | [Windows 09.11.2026](ref/testAll_2026-11-09_windows_full.zip) | [Debian 10.11.2026](ref/testAll_2026-11-10_debian_full.zip) | ARM-Mac 10.11.2026
 -------------------------------- | ----------------------------------------------------------: | --------------------------------------------------------: | -----------------:
 **Testzeit gesamt**              | **03:30:25**                                                | **01:16:33**                                              | **01:15:47**
 Vorbereitung                     | 00:01:08                                                    | 00:01:41                                                  | 00:00:14
@@ -183,9 +186,9 @@ P4 Mehrfachausführungen | 12 übergeordnete Tests laufen in 515, 540 und 550; C
 P5 Bulk                 | 30 `TestTriceLog`-Konfigurationen je Compiler-/ID-Kombination verwenden Bulk; verbleibende Einzelzeilenpfade mit genauer Fehlerzeile verbessern.
 P6 Worker               | L432: Windows 8, Debian 16, Mac 12 Worker mit `make -j1`; PC: überall 4 Worker mit `go test -p 1` und `auto`.
 
-## 6. <a id="anhang-b-stufendetails"></a>Anhang B Stufendetails
+### 6. <a id="anhang-b-stufendetails"></a>Anhang B Stufendetails
 
-### 6.1. <a id="stabilisierung-vor-optimierung"></a>Stabilisierung vor Optimierung
+#### 6.1. <a id="stabilisierung-vor-optimierung"></a>Stabilisierung vor Optimierung
 
 **S1: kleiner CI-Fix, Budget 360 Minuten**
 
@@ -199,7 +202,7 @@ Die durch den Nutzer gestarteten oder ausdrücklich beauftragten nativen Läufe 
 
 **Abnahme von S2:** keine fehlgeschlagenen, fehlenden oder durch Abbruch unvollständigen Pflichtprüfungen; Gesamt-PASS einschließlich Wiederherstellung und Race. Zeiten, Revision, Cache-Miss/-Hit und Betriebssystem dokumentieren. Während des Laufs keine getrackten Dateien bearbeiten. Ein echter Testfehler führt zu einem eigenen kleinen Korrekturschritt und dessen Nachweis, bevor L1/P3–P7 beginnen.
 
-### 6.2. <a id="logablage-und-archivierung-vereinfachen"></a>Logablage und Archivierung vereinfachen
+#### 6.2. <a id="logablage-und-archivierung-vereinfachen"></a>Logablage und Archivierung vereinfachen
 
 **L1, erst nach S2**
 
@@ -207,19 +210,19 @@ Den Hinweis am Dokumentanfang umsetzen: ein fester Laufordner mit festen Unteror
 
 **Abnahme:** PASS, FAIL und Abbruch liefern auswertbare Archive. Vor einem neuen Lauf nur entpackte Daten eines fertig archivierten Laufs entfernen; ZIPs, aktive Läufe und notwendige Wiederherstellung bleiben geschützt. Verweise in Zusammenfassung, JSON, Detailausgaben und Archiv passen zusammen. Linux, macOS einschließlich Bash 3.2 und Windows berücksichtigen. Keine Testlogik oder Testabdeckung als Nebenarbeit ändern.
 
-### 6.3. <a id="messdaten-und-testabdeckung-erfassen"></a>Messdaten und Testabdeckung erfassen
+#### 6.3. <a id="messdaten-und-testabdeckung-erfassen"></a>Messdaten und Testabdeckung erfassen
 
 **P1**
 
 Der Vergleich der drei archivierten Läufe ist in Anhang A erledigt. Die nachfolgende vollständige Testlandkarte ist Vorbereitung für spätere Optimierungen und keine Voraussetzung für S1.
 
-Vorhandene JSON-, Stufen- und Konfigurationsprotokolle auswerten. Testnamen, Pakete, Build-Tags, Umgebungsvariablen, Compiler, ID-Workflow, Coverage-Instrumentierung und Fehlernachweise den aufrufenden Stufen zuordnen. Zusätzlich zur Suite die eigenständigen Workflows für [Coverage](../../../.github/workflows/coverage.yml), [Script portability](../../../.github/workflows/script-portability.yml) und [Bibliothekstests](../../../.github/workflows/trice_lib_reusable.yml) berücksichtigen.
+Vorhandene JSON-, Stufen- und Konfigurationsprotokolle auswerten. Testnamen, Pakete, Build-Tags, Umgebungsvariablen, Compiler, ID-Workflow, Coverage-Instrumentierung und Fehlernachweise den aufrufenden Stufen zuordnen. Zusätzlich zur Suite die eigenständigen Workflows für [Coverage](../../.github/workflows/coverage.yml), [Script portability](../../.github/workflows/script-portability.yml) und [Bibliothekstests](../../.github/workflows/trice_lib_reusable.yml) berücksichtigen.
 
 Für die größten Blöcke Vorbereitung, Kompilierung, Logger-/Prozessstarts und eigentliche Prüfzeit trennen. Die tatsächlichen Intel-Worker und deren Auslastung ermitteln; die belegten lokalen Budgets nicht einfach auf CI-Runner übertragen. Die Mac-Ausgangsdaten stehen jetzt in Anhang A.
 
 **Ergebnis:** eine kompakte Testlandkarte und Laufzeittabelle für vergleichbare Umfänge. Fehlende Messungen benennen und gegebenenfalls einen gesondert beauftragbaren Messlauf vorschlagen. Keine neuen Benchmarks während der reinen Bestandsaufnahme.
 
-### 6.4. <a id="zuschnitt-und-reihenfolge-entscheiden"></a>Zuschnitt und Reihenfolge entscheiden
+#### 6.4. <a id="zuschnitt-und-reihenfolge-entscheiden"></a>Zuschnitt und Reihenfolge entscheiden
 
 **P2**
 
@@ -229,7 +232,7 @@ Den nachfolgenden Drei-/Vier-Gruppen-Vergleich anhand der Testlandkarte bestäti
 
 **Ergebnis:** eine entschiedene Reihenfolge und ein begrenzter Pilotumfang. Eine GCC-Reduktion bleibt eine gesonderte Entscheidung unter O1.
 
-### 6.5. <a id="toolcache-und-fortschritt-absichern"></a>Toolcache und Fortschritt absichern
+#### 6.5. <a id="toolcache-und-fortschritt-absichern"></a>Toolcache und Fortschritt absichern
 
 **P3**
 
@@ -239,37 +242,37 @@ Die Fortschrittsanzeige so konkretisieren, dass eine noch laufende letzte Stufe 
 
 **Abnahme:** ein späterer Testfehler erhält verwertbare Vorbereitung und Diagnose. Ein Warmcache-Nachweis muss einen tatsächlichen Restore zeigen. PASS, FAIL und Abbruch bleiben eindeutig.
 
-### 6.6. <a id="mehrfachausführungen-bewerten-und-reduzieren"></a>Mehrfachausführungen bewerten und reduzieren
+#### 6.6. <a id="mehrfachausführungen-bewerten-und-reduzieren"></a>Mehrfachausführungen bewerten und reduzieren
 
 **P4**
 
-Schwerpunkt sind [515](../../../scripts/_515_test_logging_features.sh), [540](../../../scripts/_540_test_go.sh) und [550](../../../scripts/_550_test_go_coverage.sh). 515 besitzt gezielt ausgewählte CE/SL- und Demo-Prüfungen sowie eigene Feature-Beispiele. 540 und 550 führen normale Pakete aus, 550 mit globaler Coverage-Instrumentierung. Diese Unterschiede zunächst erhalten und die tatsächlich identischen teuren Ausführungen aus P1 benennen.
+Schwerpunkt sind [515](../../scripts/_515_test_logging_features.sh), [540](../../scripts/_540_test_go.sh) und [550](../../scripts/_550_test_go_coverage.sh). 515 besitzt gezielt ausgewählte CE/SL- und Demo-Prüfungen sowie eigene Feature-Beispiele. 540 und 550 führen normale Pakete aus, 550 mit globaler Coverage-Instrumentierung. Diese Unterschiede zunächst erhalten und die tatsächlich identischen teuren Ausführungen aus P1 benennen.
 
 Erst dann entscheiden, ob identische Integrationsergebnisse wiederverwendet oder Prüfungen anders zugeordnet werden. Die normale und die instrumentierte Go-Ausführung nicht ohne begründete Entscheidung gleichsetzen. Auch wiederholte Arbeit zwischen eigenständigem Coverage-Workflow, Portabilitäts-Workflow und nativer Suite bewerten.
 
 **Abnahme:** Vorher-/Nachher-Zuordnung aller betroffenen Pflichtprüfungen; dieselben Fehler werden weiterhin erkannt. Benannte PASS-Nachweise, fehlende Voraussetzungen, leere Testauswahl und SKIP werden weiter geprüft. Der vereinbarte Coverage-Umfang bleibt vollständig.
 
-### 6.7. <a id="pc-ausführungskosten-verringern"></a>PC Ausführungskosten verringern
+#### 6.7. <a id="pc-ausführungskosten-verringern"></a>PC Ausführungskosten verringern
 
 **P5**
 
-In [triceCheck.c](../../../_test/testdata/triceCheck.c) und dem [CGO-Harness](../../../_test/testdata/cgoPackage_test.go) ermitteln, wo Einzelzeilen besonders viele Logger- oder Prozessstarts verursachen. Bestehendes `auto` und vorhandene Bulk-Pfade berücksichtigen; insbesondere verbleibende `combinedMode`- und ungeframte Pfade untersuchen.
+In [triceCheck.c](../../_test/testdata/triceCheck.c) und dem [CGO-Harness](../../_test/testdata/cgoPackage_test.go) ermitteln, wo Einzelzeilen besonders viele Logger- oder Prozessstarts verursachen. Bestehendes `auto` und vorhandene Bulk-Pfade berücksichtigen; insbesondere verbleibende `combinedMode`- und ungeframte Pfade untersuchen.
 
-Nur kompatible Erwartungen weiter bündeln. Content-basierte [Cache-Overlays](../../../scripts/pc_cache_overlay.go), unterschiedliche C-Konfigurationen und Source-Zuordnung erhalten. Kompilierungszeit und Ausführungszeit getrennt vergleichen.
+Nur kompatible Erwartungen weiter bündeln. Content-basierte [Cache-Overlays](../../scripts/pc_cache_overlay.go), unterschiedliche C-Konfigurationen und Source-Zuordnung erhalten. Kompilierungszeit und Ausführungszeit getrennt vergleichen.
 
 **Abnahme:** absichtlich ausgelöste Fehler bleiben auf die ursprüngliche Zeile zurückführbar. Bulk-FAIL behält FAIL, auch wenn die zeilenweise Diagnose besteht. Unterstützte und nicht bündelbare Kanäle sowie Direct-, Deferred- und Combined-Verhalten bleiben abgedeckt.
 
-### 6.8. <a id="vorhandene-worker-parallelisierung-abstimmen"></a>Vorhandene Worker Parallelisierung abstimmen
+#### 6.8. <a id="vorhandene-worker-parallelisierung-abstimmen"></a>Vorhandene Worker Parallelisierung abstimmen
 
 **P6**
 
-Für [L432](../../../examples/L432_inst/all_configs_build.sh) und den [PC-Worker](../../../scripts/_160_pc_target_test_worker.sh) anhand repräsentativer, gesondert beauftragter Messungen sinnvolle Budgets vergleichen. CPU, RAM, Datenträger, Gesamtzeit und Abbruchverhalten erfassen. Äußere Worker und innere Build-Parallelität gemeinsam betrachten; nicht mehrere Parallelisierungsebenen unkontrolliert multiplizieren.
+Für [L432](../../examples/L432_inst/all_configs_build.sh) und den [PC-Worker](../../scripts/_160_pc_target_test_worker.sh) anhand repräsentativer, gesondert beauftragter Messungen sinnvolle Budgets vergleichen. CPU, RAM, Datenträger, Gesamtzeit und Abbruchverhalten erfassen. Äußere Worker und innere Build-Parallelität gemeinsam betrachten; nicht mehrere Parallelisierungsebenen unkontrolliert multiplizieren.
 
 Unterschiedliche Konfigurationen benötigen getrennte Ausgaben. Compiler- und ID-Workflows bleiben im selben Checkout nacheinander, solange Quellen gemeinsam verändert und restauriert werden. Ein größeres Worker-Budget ist nur bei gemessener Verbesserung ein Fortschritt.
 
 **Abnahme:** nachvollziehbare Budgets für Windows, Linux, ARM-macOS und Intel-macOS; sichere Begrenzung und Überschreibbarkeit. Keine Ressourcenfehler, verwaisten Prozesse, beschädigten Ausgaben oder verlorene Wiederherstellung.
 
-### 6.9. <a id="teilweise-aufteilung-in-ci-jobs-erproben"></a>Teilweise Aufteilung in CI Jobs erproben
+#### 6.9. <a id="teilweise-aufteilung-in-ci-jobs-erproben"></a>Teilweise Aufteilung in CI Jobs erproben
 
 **P7**
 
@@ -279,7 +282,7 @@ Gruppenauswahl und Stufenliste zentral halten. Jeder Job erhält einen eigenen C
 
 **Abnahme:** jede bisher erforderliche Prüfung hat einen Besitzer; keine Gruppe fehlt und kein Test wird allein durch die Aufteilung unbeabsichtigt vervielfacht. Fehlende oder abgebrochene Gruppen erlauben keinen Gesamt-PASS. Abbruch, Wiederherstellung, Artefakte und bestehende erforderliche Check-Namen beziehungsweise ihre notwendige Zuordnung sind geklärt.
 
-### 6.10. <a id="ergebnisse-abnehmen-und-dokumentieren"></a>Ergebnisse abnehmen und dokumentieren
+#### 6.10. <a id="ergebnisse-abnehmen-und-dokumentieren"></a>Ergebnisse abnehmen und dokumentieren
 
 **P8**
 
@@ -289,7 +292,7 @@ Die beauftragten finalen Läufe umfassen Windows, Linux, ARM-macOS und Intel-mac
 
 **Abnahme:** dokumentierte PASS-/FAIL-/INCOMPLETE-Ergebnisse des konkreten Stands, keine unbeabsichtigte Abdeckungsänderung und weiterhin verständliche Reproduktion. Release- oder Issue-Aktionen bleiben gesondert zu beauftragen.
 
-### 6.11. <a id="compilerabdeckung-gesondert-entscheiden"></a>Compilerabdeckung gesondert entscheiden
+#### 6.11. <a id="compilerabdeckung-gesondert-entscheiden"></a>Compilerabdeckung gesondert entscheiden
 
 **O1, optional**
 
@@ -297,7 +300,7 @@ Den Vorschlag „volle Breite mit Clang, weniger GCC-Varianten“ erst anhand un
 
 **Ergebnis:** konkrete erhaltene und entfallende Kombinationen mit Begründung und notwendigem nativen Nachweis. Ohne ausdrückliche Entscheidung bleibt der GCC-Umfang unverändert.
 
-## 7. <a id="anhang-c-jobaufteilung-und-technische-grenzen"></a>Anhang C Jobaufteilung und technische Grenzen
+### 7. <a id="anhang-c-jobaufteilung-und-technische-grenzen"></a>Anhang C Jobaufteilung und technische Grenzen
 
 **Spätere Option unter P7; nicht Teil von S1/S2.** Eine Jobaufteilung ist für die erste Stabilisierung nicht beschlossen.
 
@@ -316,7 +319,7 @@ Die Debian-Gruppen summieren sich auf 76 min 32 s, mit 1 Sekunde Differenz zur G
 
 Bei gleich leistungsfähigen, sofort verfügbaren getrennten Runnern wäre der längste bekannte Windows-Block im Viererzuschnitt etwa 93 statt 145 Minuten im Dreierzuschnitt. Das ist ein Verteilungsbeispiel, keine zugesicherte CI-Laufzeit: zusätzliche Vorbereitung, Transfers, Warteschlangen und veränderte Auslastung kommen hinzu. Nach P4 bis P6 muss die Verteilung erneut geprüft werden.
 
-### 7.1. <a id="bedienung-und-pflege-begrenzen"></a>Bedienung und Pflege begrenzen
+#### 7.1. <a id="bedienung-und-pflege-begrenzen"></a>Bedienung und Pflege begrenzen
 
 - Ein öffentlicher Einstieg bleibt `scripts/testAll.sh`; ohne Gruppenauswahl läuft weiterhin der ganze gewählte Umfang. Eine mögliche zusätzliche Gruppenauswahl wird in P2 spezifiziert, hier noch kein neuer CLI-Vertrag festgelegt.
 - Die Gruppen leiten sich aus derselben zentralen Stufenliste ab. Keine mehrfach gepflegten Skriptlisten in YAML und Shell, keine eigene Pipeline pro Konfiguration.
@@ -327,7 +330,7 @@ Bei gleich leistungsfähigen, sofort verfügbaren getrennten Runnern wäre der l
 - Artefaktnamen unterscheiden Runner, Architektur, Umfang und Gruppe. Der Gesamtstatus erklärt, welche Gruppen vollständig sind; einzelne erfolgreiche Uploads gelten nicht als Test-PASS.
 - Der Pilot muss auf den bisherigen seriellen Ablauf zurückstellbar bleiben, ohne Tests oder Diagnosen zu entfernen.
 
-### 7.2. <a id="verbindliche-grenzen"></a>Verbindliche Grenzen
+#### 7.2. <a id="verbindliche-grenzen"></a>Verbindliche Grenzen
 
 - Zunächst den vorhandenen Testumfang erhalten: `quick` und `full`, GCC und Clang, Insert/Clean und Bind, relevante C/C++-, Kanal- und Ausgabevarianten, Go-Coverage und Race-Prüfung.
 - Keine Tests stillschweigend streichen oder Pflichtprüfungen in SKIP umwandeln. S1 verwendet auf Basis der dokumentierten Laufzeiten das vom Nutzer freigegebene 360-Minuten-Budget, dessen tatsächlicher Erfolg erst in S2 geprüft wird. Die GitHub-Grenze bleibt bestehen; interne Test-Timeouts werden nicht erhöht.
@@ -338,7 +341,7 @@ Bei gleich leistungsfähigen, sofort verfügbaren getrennten Runnern wäre der l
 - Die neueste stabile Go-Version bleibt Vorgabe. Die pro Lauf gewählte Version wird protokolliert und innerhalb des Laufs beibehalten. Versionswechsel zwischen Messungen werden als Vergleichsgrenze ausgewiesen.
 - Kein Refactoring von Produktcode oder Umbau von Toolchains als Nebenarbeit. Release v2.0.1, Tags und Issue-Abschluss sind keine automatischen Folgen dieses Plans.
 
-## 8. <a id="anhang-d-entscheidungen-und-fortschritt"></a>Anhang D Entscheidungen und Fortschritt
+### 8. <a id="anhang-d-entscheidungen-und-fortschritt"></a>Anhang D Entscheidungen und Fortschritt
 
 Punkt               | Festlegung oder Vorschlag                                         | Status
 ------------------- | ----------------------------------------------------------------- | ------------------------------------------------
@@ -359,7 +362,7 @@ Nach jeder beauftragten Stufe hier kurz nachtragen: Status und Ergebnis, Entsche
 
 **S1-Ergebnis, 2026-11-10:**
 
-- Produktionsänderung: nur `timeout-minutes` plus erklärender Kommentar in [native-tests-reusable.yml](../../../.github/workflows/native-tests-reusable.yml). Aufrufer, Testauswahl, interne Timeouts, Vorbereitung, Race-Prüfung und Upload bleiben unverändert. Ergänzt: `TestNativeWorkflowBudgets` in [release_preparation_test.go](../../../scripts/release_preparation_test.go).
+- Produktionsänderung: nur `timeout-minutes` plus erklärender Kommentar in [native-tests-reusable.yml](../../.github/workflows/native-tests-reusable.yml). Aufrufer, Testauswahl, interne Timeouts, Vorbereitung, Race-Prüfung und Upload bleiben unverändert. Ergänzt: `TestNativeWorkflowBudgets` in [release_preparation_test.go](../../scripts/release_preparation_test.go).
 - Regression vor dem Workflow-Fix: `Windows_full` und `Intel_macOS_full` liefern 180 statt der geforderten 360 Minuten; genau diese beiden Fälle FAIL. Nach dem Fix: **alle acht Runner-/Umfangskombinationen PASS**. Die Auswertung nutzt die vorhandene Node.js-Voraussetzung, ohne neue Abhängigkeit. Das ist eine Logikprüfung auf dem lokalen Host, kein nativer Windows-/Intel-Lauf.
 - Fokussierter Aufruf mit Go 1.27.3: `go test ./scripts -run '^(TestNativeWorkflowBudgets|TestIntelLLVMLockAndWorkflowBindings|TestNativeWorkflowPreparesEPUBConverter|TestNativeWorkflowPreparesToolchainSpace)$' -count=1 -v` — **PASS**. `actionlint .github/workflows/native-tests.yml .github/workflows/native-tests-reusable.yml` — **PASS**. Kein vollständiger Paket-/Suite-Lauf, keine Coverage und kein CI-Dispatch gestartet.
 - Host: ARM-macOS; Go 1.27.3, Node.js 26.13.0, Bash 5.3.20, actionlint 1.7.12. Native fokussierte Prüfungen auf macOS PASS; native Windows- und Linux-Prüfungen dieses Diffs nicht ausgeführt. Vollständige CI-Nachweise auf Windows, Linux und macOS einschließlich Intel kalt/warm sind S2.
@@ -367,7 +370,23 @@ Nach jeder beauftragten Stufe hier kurz nachtragen: Status und Ergebnis, Entsche
 **Folgefix Go-Paketsuche, 2026-11-10:**
 
 - Ursache im lokalen Lauf `testAll.14Xocs`: Die Vorbereitung installierte Go 1.27.4 unter `temp/tools/go/1.27.4/go`. `go list ./...` erfasste dessen absichtlich nicht regulär kompilierbare Compiler-Testquellen. Der bisherige `temp`-Filter in 540/550 kam erst nach der bereits fehlgeschlagenen Auflistung. Der Lauf endete mit `ABORTED`, einschließlich der beiden vorherigen FAIL-Stufen; die Wiederherstellung war vor dem Fix abgeschlossen.
-- Korrektur: [go.mod](../../../go.mod) enthält jetzt `ignore ./temp`. Damit werden nur das Wurzelverzeichnis `temp` und seine Inhalte bereits bei der Paketsuche ausgeschlossen. Das schützt 540/550, die direkten Go-/Coverage-CI-Aufrufe und normale lokale `go list`-/`go test`-Aufrufe gemeinsam. Echte Unterpakete wie `nested/temp` bleiben enthalten. Keine Skriptlisten, Toolversionen, Abhängigkeiten oder Cachepfade ändern; Go 1.25 unterstützt die Direktive bereits. Quelle: [Go-Dokumentation zu ignore](https://go.dev/doc/modules/gomod-ref#ignore).
-- Regression: `TestTemporaryArtifactsExcludedFromGo` in [portability_test.go](../../../scripts/portability_test.go) verwendet die echten Ausschlussregeln aus `go.mod` und nachgebildete defekte SDK-/Projektkopien. Vor dem Fix scheitern Paketsuche, Tests und globale Coverage daran. Nach dem Fix bestehen alle vier Fälle einschließlich der weiterhin gemeldeten Fehler in aktiven Paketen. **PASS mit Go 1.27.4 und Go 1.25.3 auf ARM-macOS**; die Coverage-Probe betrifft nur ein isoliertes kleines Testprojekt.
+- Korrektur: [go.mod](../../go.mod) enthält jetzt `ignore ./temp`. Damit werden nur das Wurzelverzeichnis `temp` und seine Inhalte bereits bei der Paketsuche ausgeschlossen. Das schützt 540/550, die direkten Go-/Coverage-CI-Aufrufe und normale lokale `go list`-/`go test`-Aufrufe gemeinsam. Echte Unterpakete wie `nested/temp` bleiben enthalten. Keine Skriptlisten, Toolversionen, Abhängigkeiten oder Cachepfade ändern; Go 1.25 unterstützt die Direktive bereits. Quelle: [Go-Dokumentation zu ignore](https://go.dev/doc/modules/gomod-ref#ignore).
+- Regression: `TestTemporaryArtifactsExcludedFromGo` in [portability_test.go](../../scripts/portability_test.go) verwendet die echten Ausschlussregeln aus `go.mod` und nachgebildete defekte SDK-/Projektkopien. Vor dem Fix scheitern Paketsuche, Tests und globale Coverage daran. Nach dem Fix bestehen alle vier Fälle einschließlich der weiterhin gemeldeten Fehler in aktiven Paketen. **PASS mit Go 1.27.4 und Go 1.25.3 auf ARM-macOS**; die Coverage-Probe betrifft nur ein isoliertes kleines Testprojekt.
 - Unter Go 1.27.4 zusätzlich **PASS**: `TestScratchpadExcludedFromGo`, `TestGoStepsAllowSlowNativeScriptFixtures` für beide Stufen sowie `TestPCCacheOverlayArtifactsStayOutOfGoDiscovery`. Die reale Paketsuche mit der installierten Go-Toolchain findet wieder **27 reguläre Pakete und 63 PC-Konfigurationen**, ohne SDK-Testquellen.
 - Der anschließend vom Nutzer gestartete ARM-Mac-Full-Lauf besteht mit allen 25 Stufen einschließlich regulärer Coverage und Zustandsprüfung, siehe 5.3. Weitere native Windows-/Linux- und CI-/Race-Nachweise dieses Stands sind hier noch nicht ausgewertet. L1 und die Optimierungen bleiben zurückgestellt.
+
+---
+
+## Anhang: macOS-Runner-Abbrüche und gezielter Job-Retry
+
+Bei [PR #818](https://github.com/rokath/trice/pull/818) wurden die macOS-ARM64-Jobs von [install-checks](https://github.com/rokath/trice/actions/runs/48823955428) und [Native Trice tests](https://github.com/rokath/trice/actions/runs/48823955448) im ersten Versuch abgebrochen, ohne dass GitHub Testschritte aufzeichnete. Der Archiv-Sammelcheck meldete `abandoned`, die Jobs-API meldete `cancelled`. Nach einem gezielten Neustart bestand die Archivprüfung auf demselben Commit. Die genaue Ursache des Abbruchs ist offen.
+
+Ein Retry im Testskript kann diesen Fall nicht abfangen, weil der Job das Skript beim Abbruch nicht erreicht.
+
+Falls die Abbrüche wiederholt Aufwand verursachen, einen separaten Workflow auf `main` prüfen:
+
+- Nach Abschluss eines der beiden genannten PR-Workflows nur den betroffenen macOS-ARM64-Job betrachten.
+- Höchstens einen Neustart auslösen, wenn der PR noch offen ist, der Lauf zu seinem aktuellen Commit gehört und GitHub einen Infrastrukturabbruch eindeutig ausweist.
+- Manuelle Abbrüche, durch neue Commits ersetzte Läufe und fehlgeschlagene Testschritte vom Retry ausschließen. Der Pflichtcheck muss weiterhin die echte Archivprüfung bestehen.
+
+Vor der Umsetzung klären, ob sich `abandoned` über eine verlässliche Schnittstelle von einem manuellen Abbruch unterscheiden lässt. `cancelled` allein reicht als Auslöser nicht aus.

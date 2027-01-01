@@ -1,4 +1,295 @@
-# TEO — Trice Event Observer
+# Optionale Erweiterung: TEO – Trice Event Observer
+
+**Stand:** 2027-01-01 · **Status:** Idee mit ausgearbeitetem Spezifikationsentwurf, nichts implementiert.
+
+**Idee:** Eine Browser-Ansicht für Trice-Logs. `teo …` zeigt die Logs nur im Browser, `tlog -web …` zusätzlich im Terminal. Jedes Trice-Event ist eine Tabellenzeile, Spalten wie `ts`, `id`, `tag`, `msg` lassen sich ein- und ausblenden, verschieben und in der Breite ändern. Mehrzeilige Meldungen bleiben in einer Zelle. Später kommen **Host Breakpoints** dazu: Die Ansicht hält an einem bestimmten Event an, das Target läuft weiter.
+
+**Nutzen:** Lange Logs mit vielen Tags bequem lesen, filtern und durchsuchen, ohne die Aufzeichnung zu verändern. Mehrere Browser können dieselben Daten unabhängig betrachten.
+
+## Abhängigkeiten
+
+Braucht                                                 | Warum
+------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------
+nichts Neues                                            | TEO läuft als eigener Zweig in `tlog` mit gemeinsamem Kern; der Entwurf schließt ein universelles `-out` ausdrücklich aus.
+optional: [TEE/TEM](optional-TEE-TEM-implementation.md) | zusammengeführte Ströme aus mehreren Quellen oder fremden Daten anzeigen
+Nutzt es                                                | [Trace-Analyse](optional-trace-analysis.md) (Breakpoints als Einstieg)
+
+## Ist-Zustand im Code
+
+- Es gibt weder `teo` noch `tlog -web`.
+- Vorhanden und nutzbar: dekodierte, strukturierte Events (Structured Logging), Tags mit Farben, Filter `-pick`/`-ban`/`-logLevel`, NDJSON-Ausgabe.
+
+## Offene Entscheidungen
+
+1. Die Randfragen im Entwurf (mit `>` markiert), z. B. ob der Verlauf nur durch den RAM begrenzt sein soll und wie CHAR/DUMP-Eingaben behandelt werden.
+2. Die im Entwurf markierten Vorschläge: Regel für Anzeigeblöcke, Umgang mit ausgeblendeten Zeilenumbrüchen, Metadaten gemischter Blöcke.
+3. Wann Host Breakpoints kommen: mit der ersten Stufe oder danach. Bedingte Breakpoints sind eine spätere Option.
+4. Späteres Zusammenspiel mit dem Display Server (mehrere Logger in einer Ansicht).
+
+## Nächste Schritte
+
+1. Offene Randfragen im Entwurf beantworten.
+2. Stufe „Datenbasis und Programmeinstiege“ umsetzen (Entwurf §7): `teo` startet, `tlog -web` behält die Terminalausgabe.
+3. Danach Stufe für Stufe, jeweils mit den zugeordneten Testgruppen aus §8 (75 Testfälle).
+
+Anhänge: Host-Breakpoints-Handoff (Dezember 2026) und TEO-Spezifikationsentwurf v2 (November 2026).
+
+---
+
+## Anhang: Handoff – Host Breakpoints, TEE and TEM
+
+**Status:** Design Draft V2  
+**Stand:** 2. Dezember 2026  
+**Zweck:** Beschreibung zukünftiger Erweiterungsoptionen für Trice
+
+### Motivation
+
+Für die zukünftige Weiterentwicklung des Trice-Ökosystems ergeben sich drei Erweiterungsoptionen:
+
+- (Conditional) Host Breakpoints für TEO
+- TEE – Trice Event Encoder
+- TEM – Trice Event Merger
+
+Die Komponenten sind unabhängig voneinander verwendbar und bauen auf dem bestehenden binären Trice-Protokoll auf.
+
+### Design Principles
+
+**Simplicity over universality.**
+
+- Möglichst großer praktischer Nutzen bei geringer zusätzlicher Komplexität.
+- Klar abgegrenzte Aufgaben der einzelnen Komponenten.
+- Unabhängige Entwicklung, Testbarkeit und Verwendung.
+- Wiederverwendung bestehender Funktionalität.
+- Erweiterung bei konkretem praktischem Bedarf.
+- Unveränderte Trice Target Library.
+- Kompatibilität mit dem bestehenden binären Trice-Protokoll.
+- Unabhängigkeit der Target-Programmausführung von der hostseitigen Verarbeitung.
+
+### Terminology
+
+| Term | Definition |
+|---|---|
+| Trice Target Library | Targetseitige Trice-Implementierung |
+| Trice Call | Trice-Makroaufruf im Anwendungsquellcode |
+| Trice Event | Binäre, ungeframte Repräsentation eines einzelnen Trice-Ereignisses |
+| Trice Frame | Transportframe, der ein oder mehrere Trice Events enthält |
+| Trice Event Stream | Sequenz binärer Trice Events, gegebenenfalls für den Transport geframed |
+| Decoded Trice Event | Dekodierte Repräsentation eines Trice Events einschließlich verfügbarer Metadaten und Message |
+| Trice Message | Formatierter Nachrichteninhalt eines einzelnen Trice Events |
+| Log Line | Vollständige formatierte Ausgabezeile, gegebenenfalls zusammengesetzt aus mehreren Trice Events |
+| TEE | Trice Event Encoder |
+| TEM | Trice Event Merger |
+| TEO | Trice Event Observer |
+| DS | Display Server |
+
+Beispiel:
+
+```c
+trice("inf:Temperature = %d °C\n", temperature);
+```
+
+Ein daraus resultierendes Decoded Trice Event könnte folgende Informationen enthalten:
+
+```text
+ID:       1234
+File:     motor.c
+Line:     217
+Stamp:    12345678
+Tag:      INFO
+Message:  Temperature = 25 °C\n
+```
+
+Die Trice Message ist ein Bestandteil des Decoded Trice Event.
+
+Eine daraus erzeugte Log Line könnte folgendermaßen aussehen:
+
+```text
+Motor A | 12345678 | Temperature = 25 °C
+```
+
+### Architecture Overview
+
+#### Existing – Single Target
+
+```text
+Target A ── tlog
+```
+
+#### Existing – Multiple Targets with Display Server
+
+```text
+Target A ── tlog -ds ──┐
+                       ├── DS
+Target B ── tlog -ds ──┘
+```
+
+Jede tlog-Instanz besitzt ihre eigene Decoder-Konfiguration, TIL, Filterung und Formatierung.
+
+Der Display Server führt die vollständig formatierten Logzeilen zusammen.
+
+#### Future – Single Target with TEO
+
+```text
+Target A ── TEO
+```
+
+#### Future – TEE without TEM
+
+```text
+Binary Data ── TEE ── tlog
+```
+
+Oder:
+
+```text
+Binary Data ── TEE ── TEO
+```
+
+TEE ermöglicht die Nutzung der vorhandenen Trice-Infrastruktur zur Darstellung und Untersuchung beliebiger entsprechend codierter Binärdaten.
+
+#### Future – TEM without TEE
+
+```text
+Target A ──┐
+           ├── TEM ── tlog / TEO
+Target B ──┘
+```
+
+#### Future – Combined Targets and External Data Sources
+
+```text
+Target A ───────────────────┐
+Target B ───────────────────┤
+                            │
+PCAP Data ──────── TEE ─────┤
+                            ├── TEM ── tlog / TEO
+CAN Data ───────── TEE ─────┤
+                            │
+Other Binary Data ─ TEE ───┘
+```
+
+Die dargestellten Datenwege beschreiben die logische Architektur.
+
+### Host Breakpoints
+
+#### Basic Concept
+
+Host Breakpoints ermöglichen das Anhalten der automatischen Event-Navigation innerhalb einer TEO-View beim Erreichen bestimmter Trice Events.
+
+Der Empfang weiterer Events läuft im Rahmen der verfügbaren Puffer- und Speicherkapazitäten weiter.
+
+Das Embedded Target arbeitet ungestört weiter.
+
+#### Basic Host Breakpoints
+
+Host Breakpoints können anhand der Trice ID gesetzt werden.
+
+Mögliche TEO-Operationen:
+
+- Set Host Breakpoint
+- Remove Host Breakpoint
+- Enable / Disable Host Breakpoints
+- Continue
+- Jump to next Host Breakpoint
+- Jump to previous Host Breakpoint
+
+Die konkrete Bedienung wird in der TEO-Spezifikation beschrieben.
+
+#### Conditional Host Breakpoints
+
+Conditional Host Breakpoints sind eine spätere Erweiterungsoption.
+
+Beispiele für mögliche Bedingungen:
+
+```text
+id == 1234
+
+tag == "ERROR"
+
+message contains "timeout"
+
+id == 1234 && fields.temperature > 80
+```
+
+Die konkrete Syntax und Funktionalität werden bei Bedarf spezifiziert.
+
+#### Independent TEO Views
+
+Host Breakpoints gelten jeweils für die betreffende TEO-View.
+
+Unterschiedliche Views können unabhängig voneinander:
+
+- individuelle Eventfilter verwenden,
+- individuelle Host Breakpoints besitzen,
+- alle verfügbaren oder nur neu eintreffende Events anzeigen,
+- historische Events untersuchen,
+- neu eintreffenden Events folgen.
+
+### TEE and TEM
+
+The TEE/TEM specification is in [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md): record format, configuration, dictionary, timestamps, merge order, implementation steps and open decisions.
+
+### TEM and Display Server
+
+TEM und DS ergänzen sich auf unterschiedlichen Verarbeitungsebenen.
+
+| Property | TEM | DS |
+|---|---|---|
+| Processing Level | Binary | Text |
+| Processing Unit | Trice Event | Complete Log Line |
+| Input | Binary Trice Streams | Formatted Log Lines |
+| Output | Binary Trice Stream | Combined Log Display |
+| Source Identification | Trice ID based | Logger specific |
+| Decoder Configuration | Common initially | Individual per tlog |
+| Dictionary | Common compatible Dictionary | Individual per tlog |
+
+#### Multiple Targets with Identical Firmware
+
+Wenn mehrere Targets mit identischer Firmware und identischen Trice IDs betrieben werden und eine Quellenunterscheidung erforderlich ist, bietet sich der bestehende Display Server an.
+
+```text
+Target A ── tlog -ds ──┐
+                       ├── DS
+Target B ── tlog -ds ──┘
+```
+
+Die jeweiligen tlog-Instanzen können ihre Logzeilen mit individuellen Prefixes versehen.
+
+#### Multi-Event Log Lines
+
+Wenn mehrere Trice Events gemeinsam eine Log Line bilden, erfolgt die Zeilenzusammensetzung bei Verwendung des Display Servers innerhalb der jeweiligen tlog-Instanz.
+
+Bei Verwendung von TEM mit nachfolgender zeilenorientierter Textausgabe sollen die Trice Events eigenständig darstellbare, vollständige Logzeilen erzeugen.
+
+TEO arbeitet eventorientiert. Jedes Trice Event entspricht einem Eintrag in der Event-Tabelle. Mehrzeilige Trice Messages werden innerhalb des jeweiligen Eintrags dargestellt.
+
+### Implementation Strategy
+
+| Extension | Planning |
+|---|---|
+| Basic Host Breakpoints | Bestandteil der TEO-Planung |
+| Conditional Host Breakpoints | Spätere Erweiterungsoption |
+| TEE | Eigenständige Erweiterungsoption |
+| TEM | Eigenständige Erweiterungsoption |
+
+TEE und TEM werden bei konkretem praktischem Bedarf detailliert spezifiziert und implementiert.
+
+### Summary
+
+| Component | Responsibility |
+|---|---|
+| Trice Target Library | Generate Trice Events on the Target |
+| TEE | Encode Binary Data |
+| TEM | Merge Trice Event Streams |
+| tlog | Decode and Format Trice Events |
+| TEO | Observe and Investigate Trice Events |
+| DS | Combine Log Lines |
+
+**Keep the target lightweight. Keep the host components independent. Prefer simplicity over universality.**
+
+---
+
+## Anhang: TEO — Trice Event Observer
 
 **Spezifikationsentwurf v2 · 23. November 2026**  
 **Sprache:** Deutsch; SVG-Beschriftungen: Englisch  
@@ -6,71 +297,8 @@
 **Projekt:** [rokath/trice](https://github.com/rokath/trice)  
 **Geprüfter Ausgangsstand:** `wip`, Commit [473e13c91220add6e2b27caff69c6038fa348a8f](https://github.com/rokath/trice/commit/473e13c91220add6e2b27caff69c6038fa348a8f)  
 
-<!-- mdtoc -->
 
-- [1. Zweck und Lesart](#zweck-und-lesart)
-- [2. Änderungen gegenüber dem vorherigen Draft](#änderungen-gegenüber-dem-vorherigen-draft)
-- [3. Anforderungen und Geltungsbereich](#anforderungen-und-geltungsbereich)
-- [4. UM — Benutzerhandbuch](#um--benutzerhandbuch)
-  - [4.1. Starten und Ansichten wählen](#starten-und-ansichten-wählen)
-  - [4.2. Oberfläche und Einstellungen](#oberfläche-und-einstellungen)
-  - [4.3. Komponenten und Tags auswählen](#komponenten-und-tags-auswählen)
-  - [4.4. Mehrzeilige Meldungen und Teil-Logs lesen](#mehrzeilige-meldungen-und-teil-logs-lesen)
-  - [4.5. Spalten anordnen und skalieren](#spalten-anordnen-und-skalieren)
-  - [4.6. Farben und kompakte Darstellung](#farben-und-kompakte-darstellung)
-  - [4.7. Verlauf, Einfrieren und Suche](#verlauf-einfrieren-und-suche)
-  - [4.8. Werkzeugfehler erkennen](#werkzeugfehler-erkennen)
-  - [4.9. Mehrere Browser](#mehrere-browser)
-  - [4.10. Gespeicherte Ansicht](#gespeicherte-ansicht)
-- [5. RM — Referenzhandbuch](#rm--referenzhandbuch)
-  - [5.1. Programmeinstiege und Webadresse](#programmeinstiege-und-webadresse)
-  - [5.2. Begriffe und Identitäten](#begriffe-und-identitäten)
-  - [5.3. Komponentenvertrag](#komponentenvertrag)
-  - [5.4. Anzeigeblöcke und echte Zeilenumbrüche](#anzeigeblöcke-und-echte-zeilenumbrüche)
-  - [5.5. Tagprojektion innerhalb eines Blocks](#tagprojektion-innerhalb-eines-blocks)
-  - [5.6. Metadaten gemischter Blöcke](#metadaten-gemischter-blöcke)
-  - [5.7. Gemeinsame Zellhöhe](#gemeinsame-zellhöhe)
-  - [5.8. Spaltenreihenfolge und Breitenzustand](#spaltenreihenfolge-und-breitenzustand)
-  - [5.9. Wiederherstellen einer Breite](#wiederherstellen-einer-breite)
-  - [5.10. Farben, Abstände und Präferenzen](#farben-abstände-und-präferenzen)
-- [6. Innere Umsetzung](#innere-umsetzung)
-  - [6.1. Gemeinsamer nativer Kern](#gemeinsamer-nativer-kern)
-  - [6.2. Präsentationsadapter und unveränderliche Daten](#präsentationsadapter-und-unveränderliche-daten)
-  - [6.3. Semantischer Vertrag](#semantischer-vertrag)
-  - [6.4. HTTP, Liveübertragung und Oberfläche](#http-liveübertragung-und-oberfläche)
-  - [6.5. Werkzeugdiagnosen und Lebenszyklus](#werkzeugdiagnosen-und-lebenszyklus)
-  - [6.6. Begrenzter Speicher und Überlast](#begrenzter-speicher-und-überlast)
-  - [6.7. Freeze-Snapshot](#freeze-snapshot)
-- [7. Umsetzung in Ausbaustufen](#umsetzung-in-ausbaustufen)
-- [8. Zu realisierende Tests](#zu-realisierende-tests)
-  - [8.1. Testaufbau und Nachweise](#testaufbau-und-nachweise)
-  - [8.2. Programmeinstiege und Datenvertrag](#programmeinstiege-und-datenvertrag)
-  - [8.3. Formatierung und Metadaten](#formatierung-und-metadaten)
-  - [8.4. Mehrzeilige Ereignisse und Teil-Logs](#mehrzeilige-ereignisse-und-teil-logs)
-  - [8.5. Tag- und Komponentenauswahl](#tag--und-komponentenauswahl)
-  - [8.6. Breiten und Wiederherstellung](#breiten-und-wiederherstellung)
-  - [8.7. Umordnen und Gesten](#umordnen-und-gesten)
-  - [8.8. Farben, Dichte und Sichtfenster](#farben-dichte-und-sichtfenster)
-  - [8.9. Persistenz](#persistenz)
-  - [8.10. Diagnosen](#diagnosen)
-  - [8.11. Verlauf, Freeze und Suche](#verlauf-freeze-und-suche)
-  - [8.12. Mehrere Clients und Überlast](#mehrere-clients-und-überlast)
-  - [8.13. Lastprofile und Abschlusskriterien](#lastprofile-und-abschlusskriterien)
-- [9. DS-Erweiterung — Konfliktinventar für später](#ds-erweiterung--konfliktinventar-für-später)
-  - [9.1. Ziel und ausdrücklich offener Stand](#ziel-und-ausdrücklich-offener-stand)
-  - [9.2. Mögliche Kollisionen](#mögliche-kollisionen)
-  - [9.3. Was ein veränderter DS-Datenstrom tragen könnte](#was-ein-veränderter-ds-datenstrom-tragen-könnte)
-  - [9.4. Spätere Prüffamilien](#spätere-prüffamilien)
-- [10. Vor Beginn der Umsetzung zu prüfende Vorschläge](#vor-beginn-der-umsetzung-zu-prüfende-vorschläge)
-- [11. Quellen und Ausgangscode](#quellen-und-ausgangscode)
-  - [11.1. Trice](#trice)
-  - [11.2. Browser, Go und Dokumentwerkzeug](#browser-go-und-dokumentwerkzeug)
-- [12. Dateien und Inhaltsverzeichnis](#dateien-und-inhaltsverzeichnis)
-
-<!-- numbering=true min=2 max=4 slug=github anchor=true link=true toc=true bullets=- -->
-<!-- /mdtoc -->
-
-## 1. <a id="zweck-und-lesart"></a>Zweck und Lesart
+### 1. <a id="zweck-und-lesart"></a>Zweck und Lesart
 
 TEO steht für **Trice Event Observer**. TEO stellt empfangene und dekodierte Trice-Ereignisse in einer schlanken, interaktiv anpassbaren Browseransicht dar. Die Ansicht wählt Meldungen und sichtbare Komponenten aus. Sie steuert in diesem Entwurf weder Target noch Empfang oder Decoder.
 
@@ -84,7 +312,7 @@ Der Entwurf trennt **UM** (Benutzerhandbuch: Bedienung und erwartetes Verhalten)
 
 Die Markdown-Datei und `assets/` sind gemeinsam zu entpacken. Die SVGs erläutern das Sollverhalten und sind keine implementierte Oberfläche.
 
-## 2. <a id="änderungen-gegenüber-dem-vorherigen-draft"></a>Änderungen gegenüber dem vorherigen Draft
+### 2. <a id="änderungen-gegenüber-dem-vorherigen-draft"></a>Änderungen gegenüber dem vorherigen Draft
 
 | Bereich | Festlegung in v2 |
 | --- | --- |
@@ -101,7 +329,7 @@ Die Markdown-Datei und `assets/` sind gemeinsam zu entpacken. Die SVGs erläuter
 
 > teo ist quasi eine Kurzform von tlog ... -web ... nur dass kein Terminalfenster öffnet. Nicht alle CLI Switches von tlog gibt es auch bei teo. Etwa -showInputBytes, -stat machen in diesem Kontext wenig Sinn und könnten mit Warnungen ignoriert oder hart als Fehler behamdelt werden. Oder was meinst du?
 
-## 3. <a id="anforderungen-und-geltungsbereich"></a>Anforderungen und Geltungsbereich
+### 3. <a id="anforderungen-und-geltungsbereich"></a>Anforderungen und Geltungsbereich
 
 >Ist mit Kennung hier quasi eine Abkürzung für das weitere Dokument gemeint?
 >Was zB sagt die Zeile `ENTRYPOINTS` hier aus an relevanter Information? 
@@ -137,9 +365,9 @@ Nicht Gegenstand dieser Implementierung sind Target-Kommandos, eine Websteuerung
 
 > CHAR/DUMP für TEO ist aktuell als Fehler zu behandeln.
 
-## 4. <a id="um--benutzerhandbuch"></a>UM — Benutzerhandbuch
+### 4. <a id="um--benutzerhandbuch"></a>UM — Benutzerhandbuch
 
-### 4.1. <a id="starten-und-ansichten-wählen"></a>Starten und Ansichten wählen
+#### 4.1. <a id="starten-und-ansichten-wählen"></a>Starten und Ansichten wählen
 
 Die folgenden Aufrufe sind das vereinbarte Zielbild. `…` steht für die jeweils benötigten bisherigen Eingabe- und Formatoptionen.
 
@@ -158,9 +386,9 @@ Die folgenden Aufrufe sind das vereinbarte Zielbild. `…` steht für die jeweil
 
 Die Eingabe von Steuerkommandos über `stdin` bei `tlog -web` ist ein späteres, getrenntes Thema. Die erste TEO-Stufe benötigt dafür keine neue Eingabeverarbeitung. Bestehende anderweitige Eingabepfade werden durch TEO nicht umdefiniert.
 
-### 4.2. <a id="oberfläche-und-einstellungen"></a>Oberfläche und Einstellungen
+#### 4.2. <a id="oberfläche-und-einstellungen"></a>Oberfläche und Einstellungen
 
-![TEO focus view and settings overlay](assets/teo_view_modes.svg)
+![TEO focus view and settings overlay](ref/teo_view_modes.svg)
 
 *Dieselbe Logfläche mit geschlossenen und geöffneten Einstellungen. Die Abbildung zeigt das Konzept mit englischen Beschriftungen.*
 
@@ -178,7 +406,7 @@ Die Einstellungen öffnen als überlagernder Bereich. Die zugrunde liegende View
 
 Lange Einstelllisten scrollen innerhalb des Overlays. Die Anwendung bleibt über Maus und Tastatur bedienbar. Textmarkierung und Kopieren aus der Logansicht bleiben möglich.
 
-### 4.3. <a id="komponenten-und-tags-auswählen"></a>Komponenten und Tags auswählen
+#### 4.3. <a id="komponenten-und-tags-auswählen"></a>Komponenten und Tags auswählen
 
 Eine ausgeblendete Spalte entfernt nur die Darstellung dieser Komponente. `tag` OFF blendet die Tagbeschriftung aus; es verändert nicht die Auswahl der Meldungen. `msg` OFF kann eine reine Metadatenansicht ergeben.
 
@@ -190,9 +418,9 @@ Eine per CLI zunächst ausgeschaltete Komponente kann eingeschaltet werden, sofe
 
 >Es können mehrere Webbrowser sich mit TEO verbinden und zB unterschiedliche Einstellungen haben. Beim Neustart werden die Einstellungen des zuletzt geschlossenen Webbrowsers übernommen, oder?
 
-### 4.4. <a id="mehrzeilige-meldungen-und-teil-logs-lesen"></a>Mehrzeilige Meldungen und Teil-Logs lesen
+#### 4.4. <a id="mehrzeilige-meldungen-und-teil-logs-lesen"></a>Mehrzeilige Meldungen und Teil-Logs lesen
 
-![TEO multiline messages and partial-log filtering](assets/teo_multiline_fragments.svg)
+![TEO multiline messages and partial-log filtering](ref/teo_multiline_fragments.svg)
 
 *Ein mehrzeiliges Ereignis bleibt zusammen. Alle Zellen seiner Tabellenzeile besitzen dieselbe Höhe; Metadaten stehen am oberen Rand.*
 
@@ -204,9 +432,9 @@ Echte Zeilenumbrüche sind unabhängig von der Spaltenbreite. Eine lange einzeln
 
 >diese Sonderfälle müssen nicht primär implementiert werden, sollten aber beim Design und der Umsetzung berücksichtigt werden.
 
-### 4.5. <a id="spalten-anordnen-und-skalieren"></a>Spalten anordnen und skalieren
+#### 4.5. <a id="spalten-anordnen-und-skalieren"></a>Spalten anordnen und skalieren
 
-![TEO column movement, resizing and width restoration](assets/teo_column_interactions.svg)
+![TEO column movement, resizing and width restoration](ref/teo_column_interactions.svg)
 
 *Verschieben am Spaltenkopf und Skalieren an seiner Kante sind getrennte Gesten. Eine ungültige alte Breite wird durch den aktuellen Standard ersetzt.*
 
@@ -218,7 +446,7 @@ Beim erneuten Einschalten wird die letzte bestätigte positive Breite verwendet,
 
 Die Tabelle kann horizontal scrollen. Für innerhalb einer festen Zelle abgeschnittene Texte öffnet Klick beziehungsweise `Enter` eine temporäre Detailansicht. Diese zeigt den vollständigen Inhalt mit seinen echten Zeilenumbrüchen, ohne Soft-Wrap, horizontal scrollbar und kopierbar. Bei großen Inhalten darf auch diese Ansicht vertikal scrollen.
 
-### 4.6. <a id="farben-und-kompakte-darstellung"></a>Farben und kompakte Darstellung
+#### 4.6. <a id="farben-und-kompakte-darstellung"></a>Farben und kompakte Darstellung
 
 Farben werden aus der Ereignis- beziehungsweise Tagzuordnung erzeugt. Verschiedene Beiträge innerhalb einer zusammengesetzten Meldung dürfen unterschiedliche Farben behalten. Eine TEO-eigene Palette ist ausreichend; Terminalfarben müssen nicht exakt übernommen werden.
 
@@ -226,7 +454,7 @@ Farben werden aus der Ereignis- beziehungsweise Tagzuordnung erzeugt. Verschiede
 
 Schriftgröße, Abstand zwischen Textzeilen, vertikaler und horizontaler Zellinnenabstand sowie Trennlinien sind getrennte Einstellungen. Der kompakte Standard verwendet keinen vertikalen Zellinnenabstand und keine sichtbaren Zeilen- oder Spaltentrenner. Unsichtbare Griffzonen an Spaltenkanten dürfen für die Maus gut erreichbar bleiben, ohne zusätzliche sichtbare Breite zu reservieren.
 
-### 4.7. <a id="verlauf-einfrieren-und-suche"></a>Verlauf, Einfrieren und Suche
+#### 4.7. <a id="verlauf-einfrieren-und-suche"></a>Verlauf, Einfrieren und Suche
 
 TEO bewahrt einen endlichen Verlauf einschließlich ausgeblendeter Tags auf. Die Oberfläche weist zurückhaltend darauf hin, wenn ältere Daten verworfen wurden oder eine Übertragungslücke vorliegt.
 
@@ -236,7 +464,7 @@ TEO bewahrt einen endlichen Verlauf einschließlich ausgeblendeter Tags auf. Die
 
 **Entwurfsvorschlag für die einfache Suche:** Eine literale, standardmäßig nicht zwischen Groß- und Kleinschreibung unterscheidende Suche markiert Treffer in den aktuell ausgewählten und sichtbaren Komponenten des noch vorhandenen Verlaufs. „Weiter“ und „Zurück“ navigieren zwischen Treffern. Sie verändert keine Tagfilter und durchsucht keine bereits verdrängten Daten. Reguläre Ausdrücke und ein zusätzlicher Such-Filtermodus sind nicht erforderlich.
 
-### 4.8. <a id="werkzeugfehler-erkennen"></a>Werkzeugfehler erkennen
+#### 4.8. <a id="werkzeugfehler-erkennen"></a>Werkzeugfehler erkennen
 
 Target-Fehlermeldungen sind normale Trice-Ereignisse und unterliegen der Tag-Auswahl. Werkzeugdiagnosen sind davon unabhängig.
 
@@ -248,13 +476,13 @@ Target-Fehlermeldungen sind normale Trice-Ereignisse und unterliegen der Tag-Aus
 
 Der Diagnosebereich benötigt keinen dauerhaft großen Platz. Wiederholte gleichartige Meldungen können zusammengezählt werden; auch seine Historie ist begrenzt.
 
-### 4.9. <a id="mehrere-browser"></a>Mehrere Browser
+#### 4.9. <a id="mehrere-browser"></a>Mehrere Browser
 
 Mehrere Browser auf demselben oder auf erreichbaren anderen Rechnern können dieselbe Serverinstanz betrachten. Die Quelle wird weiterhin nur einmal geöffnet und dekodiert. Jeder View besitzt seine eigenen laufenden Filter, Spalten und Darstellungseinstellungen.
 
 Für andere Rechner muss der Server an einer erreichbaren Netzwerkadresse bereitgestellt werden. Der erste Standard ist lokaler Zugriff. Der konkrete LAN-Adressparameter ist im RM als Vorschlag getrennt vom vereinbarten `-web`-Schalter beschrieben.
 
-### 4.10. <a id="gespeicherte-ansicht"></a>Gespeicherte Ansicht
+#### 4.10. <a id="gespeicherte-ansicht"></a>Gespeicherte Ansicht
 
 **Entwurfsvorschlag:** TEO speichert reine Viewpräferenzen im `localStorage` des Browsers. Die Daten liegen im lokalen Browserprofil, nicht in einer von Trice geschriebenen Projektdatei und nicht auf dem entfernten Loggerrechner. Speicherung kann durch private Sitzungen, gelöschte Websitedaten oder verweigerten Speicherzugriff entfallen. [WEB-STORAGE]
 
@@ -264,9 +492,9 @@ Gespeichert werden Spaltenreihenfolge, Sichtbarkeit, Breiten, letzte positive Br
 
 >Ist es sinnvoll und leicht möglich, die TEO CLI Werte in ein Bash-Skript zu schreiben welches TEO startet und gleichzeitig einen Browser startet? Ich denke ja. Ein zweiter Browser müsste dann anders gestartet werden. Wenn TEO schon läuft und mit dem gleichen Target ein zweiter TEO gestartet wird, gibt es für diesen zweiten TEO einen Werkzeugfehler, da der Port schon belegt ist. Das mnuss vermutlich gar nicht separat spezifiziert werden, da es dem Design inhärent ist. Wenn aber so ein TEO unsichtbar im Hintergrund werkelt, etwa wei er mit & gestartet wurde, dann sollte der User sich kümmern und wir bauen nichts extra, aber es sollte im UM Trouble-Shooting stehen.
 
-## 5. <a id="rm--referenzhandbuch"></a>RM — Referenzhandbuch
+### 5. <a id="rm--referenzhandbuch"></a>RM — Referenzhandbuch
 
-### 5.1. <a id="programmeinstiege-und-webadresse"></a>Programmeinstiege und Webadresse
+#### 5.1. <a id="programmeinstiege-und-webadresse"></a>Programmeinstiege und Webadresse
 
 `-web` ist in diesem Entwurf ein Aktivierungsschalter für `trice log` und `tlog`. `teo` aktiviert denselben Webzweig bereits durch seinen Programmeinstieg. Die Eingabeoptionen, Formatstrings und Tagdefinitionen werden aus demselben CLI-Kern ausgewertet.
 
@@ -287,7 +515,7 @@ Die LAN-Stufe umfasst bewusst freigegebenen Zugriff im vorgesehenen Netz. Öffen
 
 `-loglevel off` bleibt ein vorhandener Filterwert mit seiner bisherigen Bedeutung. TEO besitzt dafür keine neue Sonderregel. Bei ausdrücklicher Verwendung kann die Browser-Anfangsauswahl entsprechend leer sein; der vollständige Datenabzweig und gültige gespeicherte Ansichten bleiben davon unabhängig. Dieser Filterwert ist keine Voraussetzung für `teo`. [CODE-CLI]
 
-### 5.2. <a id="begriffe-und-identitäten"></a>Begriffe und Identitäten
+#### 5.2. <a id="begriffe-und-identitäten"></a>Begriffe und Identitäten
 
 | Begriff | Bedeutung |
 | --- | --- |
@@ -308,7 +536,7 @@ Die Trennung von Trice-ID und Ereignisidentität verhindert, dass wiederholte Me
 >Quellenkennung: Ist damit die Location-Information gemeint?
 >monotone Ereignissequenz: Ist damit der CYCLE_COUNTER gemeint?
 
-### 5.3. <a id="komponentenvertrag"></a>Komponentenvertrag
+#### 5.3. <a id="komponentenvertrag"></a>Komponentenvertrag
 
 | Schlüssel | Inhalt | Regel |
 | --- | --- | --- |
@@ -340,7 +568,7 @@ Alle Anzeigezeichenfolgen werden nativ aus den aktuellen CLI-Formaten erzeugt. D
 
 Der Formatadapter muss benutzerdefinierte Präfixe/Nachspänne von Meldungsinhalt unterscheiden. Er darf weder einen bereits in `msg` enthaltenen Teil erneut als `prefix` duplizieren noch CLI-Literale unbemerkt entfernen. Die genaue Zerlegung ist mit vorhandenen Formatbeispielen zu testen.
 
-### 5.4. <a id="anzeigeblöcke-und-echte-zeilenumbrüche"></a>Anzeigeblöcke und echte Zeilenumbrüche
+#### 5.4. <a id="anzeigeblöcke-und-echte-zeilenumbrüche"></a>Anzeigeblöcke und echte Zeilenumbrüche
 
 **Entwurfsvorschlag, neu in v2:** Ein Ereignis wird für die normale Darstellung nicht über mehrere Tabellenzeilen verteilt. Solange ein Anzeigeblock offen ist, werden folgende Ereignisse derselben Quelle und desselben Laufs angefügt. Ein Ereignis, dessen effektiver Meldungstext mit LF endet, schließt den Block. Interne LF bleiben innerhalb der `msg`-Zelle.
 
@@ -369,7 +597,7 @@ Die Anwendung muss letzte leere Textzeilen ausdrücklich erhalten; ein HTML-Elem
 
 >Es gibt den CLI Switch -addNL, den manche User verwenden. Das darf nicht vergessen werden.
 
-### 5.5. <a id="tagprojektion-innerhalb-eines-blocks"></a>Tagprojektion innerhalb eines Blocks
+#### 5.5. <a id="tagprojektion-innerhalb-eines-blocks"></a>Tagprojektion innerhalb eines Blocks
 
 Blockzuordnung und strukturelle LF werden aus dem ungefilterten Strom bestimmt. Erst anschließend werden Beiträge projiziert.
 
@@ -390,7 +618,7 @@ Ein reiner LF-Beitrag bleibt als Ereignis mit Tag bekannt. Seine Auswahl kann da
 
 Die Regel zu internen LF ist eine ausdrücklich überprüfbare Entwurfsentscheidung. Sie konkretisiert die bisherige Vorgabe, durch Filterung keine getrennten Inhalte zusammenzukleben; sie ist keine bereits vorhandene Implementierung.
 
-### 5.6. <a id="metadaten-gemischter-blöcke"></a>Metadaten gemischter Blöcke
+#### 5.6. <a id="metadaten-gemischter-blöcke"></a>Metadaten gemischter Blöcke
 
 **Entwurfsvorschlag:** Die kompakten Zellen `file`, `line`, `hs`, `ts` und `id` beziehen sich auf das erste aktuell ausgewählte Ereignis des Blocks. Beim Ausblenden dieses Ereignisses wechseln sie zum nächsten ausgewählten Ereignis. Seine bereits erfassten Texte bleiben unverändert.
 
@@ -400,7 +628,7 @@ Die Regel zu internen LF ist eine ausdrücklich überprüfbare Entwurfsentscheid
 
 **Entwurfsvorschlag für Präfix und Nachspann:** Die vorhandenen allgemeinen CLI-Prefix-/Suffixwerte erscheinen in TEO einmal pro Anzeigeblock und verwenden den gewählten Metadatenbezug. Ihre bisherige Wiederholung je Terminalzeile wird für die mehrzeilige TEO-Zelle nicht übernommen. Alias-/Tagpräfixe innerhalb einer Nachricht bleiben ereignisbezogene Nachrichtenanteile, verschwinden mit deren Auswahl und werden nicht zusätzlich in diese Spalten kopiert. Der Adapter kennzeichnet diesen Geltungsbereich; er wird nicht anhand fertigen Textes geraten.
 
-### 5.7. <a id="gemeinsame-zellhöhe"></a>Gemeinsame Zellhöhe
+#### 5.7. <a id="gemeinsame-zellhöhe"></a>Gemeinsame Zellhöhe
 
 Alle Zellen eines Blocks besitzen dieselbe Gesamthöhe. Die Höhe richtet sich nach dem höchsten sichtbaren Zellinhalt und den aktuellen Darstellungsparametern. `msg` ist gewöhnlich bestimmend; mehrzeilige Inhalte anderer Komponenten werden ebenfalls berücksichtigt.
 
@@ -422,7 +650,7 @@ Bei `msg` OFF richtet sich die Höhe nach den übrigen sichtbaren Komponenten. W
 
 Kein Soft-Wrap bedeutet nicht feste Zeilenhöhe. Die Virtualisierung muss variable Blockhöhen, nachträglich ergänzte Teil-Logs und Darstellungsänderungen berücksichtigen.
 
-### 5.8. <a id="spaltenreihenfolge-und-breitenzustand"></a>Spaltenreihenfolge und Breitenzustand
+#### 5.8. <a id="spaltenreihenfolge-und-breitenzustand"></a>Spaltenreihenfolge und Breitenzustand
 
 Je Komponente werden `widthPx` und `lastPositiveWidthPx` gespeichert. Die vollständige `columnOrder` enthält auch verborgene Komponenten. Umordnen bewegt eine Komponenten-ID vor beziehungsweise hinter eine Ziel-ID; die relative Reihenfolge aller nicht bewegten IDs bleibt erhalten.
 
@@ -434,7 +662,7 @@ Eine verborgene Spalte bleibt Bestandteil dieser vollständigen Ordnung. Beispie
 
 `lastPositiveWidthPx` ist der letzte **abgeschlossene gültige Benutzerwert**. Zwischenstände beim Ziehen von 240 auf null überschreiben ihn nicht. Automatische Anpassungen bei Fensteränderung überschreiben ihn ebenfalls nicht.
 
-### 5.9. <a id="wiederherstellen-einer-breite"></a>Wiederherstellen einer Breite
+#### 5.9. <a id="wiederherstellen-einer-breite"></a>Wiederherstellen einer Breite
 
 Vor ON sowie beim Wiederherstellen einer gespeicherten sichtbaren Spalte werden die aktuellen Grenzen aus dem tatsächlich verfügbaren Log-Viewport bestimmt. Es gilt `0 < min <= default <= max`.
 
@@ -462,7 +690,7 @@ Gespeicherte sichtbare Breiten werden gegen dieselben Grenzen geprüft. Gespeich
 
 Beim Laden einer sichtbaren Spalte wird `widthPx` validiert. Beim Wiedereinblenden einer verborgenen Spalte wird `lastPositiveWidthPx` validiert. Sind beispielsweise `widthPx=160` und `lastPositiveWidthPx=420` beide gültig, bleibt die bereits sichtbare Spalte beim Laden 160 breit; erst nach OFF/ON darf 420 wiederhergestellt werden.
 
-### 5.10. <a id="farben-abstände-und-präferenzen"></a>Farben, Abstände und Präferenzen
+#### 5.10. <a id="farben-abstände-und-präferenzen"></a>Farben, Abstände und Präferenzen
 
 Farben werden über bekannte Tagidentitäten auf erlaubte TEO-Stile abgebildet. Der Standard färbt die zugehörigen Meldungsbeiträge; gemischte Blöcke erhalten keine pauschale Gesamtfarbe. CLI-Farbinformationen können die Zuordnung unterstützen, sind aber kein Auftrag zur identischen ANSI-Wiedergabe. ANSI-Steuerfolgen und Logtext werden nicht als HTML, Skript oder Terminalkommando ausgeführt.
 
@@ -517,11 +745,11 @@ Danach werden Breiten und Darstellungswerte validiert. Ungültige Einzelwerte er
 
 Mehrere offene Tabs arbeiten unabhängig. Das zuletzt gespeicherte Profil ist der Startzustand eines später geöffneten Tabs; bereits geöffnete Ansichten werden durch Änderungen anderer Tabs nicht ungefragt umgestellt. „Ansicht zurücksetzen“ entfernt nur den TEO-Schlüssel und verwendet die aktuellen Anfangswerte. Logs und aktuelle CLI-Formate werden dabei nicht verändert. [WEB-STORAGE-USE]
 
-## 6. <a id="innere-umsetzung"></a>Innere Umsetzung
+### 6. <a id="innere-umsetzung"></a>Innere Umsetzung
 
-### 6.1. <a id="gemeinsamer-nativer-kern"></a>Gemeinsamer nativer Kern
+#### 6.1. <a id="gemeinsamer-nativer-kern"></a>Gemeinsamer nativer Kern
 
-![TEO data flow and separate diagnostics](assets/teo_data_flow.svg)
+![TEO data flow and separate diagnostics](ref/teo_data_flow.svg)
 
 *Ein nativer Datenstrom versorgt die bisherigen Ausgänge und den unabhängigen TEO-Zweig. Die Auswahl des Programmeinstiegs entscheidet über die normale Terminalausgabe.*
 
@@ -531,7 +759,7 @@ Die Quelle wird einmal geöffnet. Die native Dekodierung läuft einmal. Der TEO-
 
 Die bisherige CLI-/VIS-Verarbeitung behält ihre Filterentscheidungen. Das Aktivieren von TEO erzeugt keine zweite Targetverbindung und keine zusätzliche binäre Dekodierung. Browseraktionen verändern keine Loggeroptionen.
 
-### 6.2. <a id="präsentationsadapter-und-unveränderliche-daten"></a>Präsentationsadapter und unveränderliche Daten
+#### 6.2. <a id="präsentationsadapter-und-unveränderliche-daten"></a>Präsentationsadapter und unveränderliche Daten
 
 Der Adapter ergänzt Quellzuordnung, erfasste Hostzeit, native Komponentenformatierung und den vollständigen Tagkatalog. Er liefert Daten, die unabhängig von aktueller Browserauswahl und anfänglicher CLI-Sichtbarkeit verwendbar sind.
 
@@ -541,7 +769,7 @@ Für eine zunächst ausgeschaltete Komponente liefert der Adapter bei vorhandene
 
 Zustandsbehaftete Zeitformate erhalten einen eigenen TEO-Zustand je Quelle, Lauf und betroffenem Zeitfeld. Er wird aus dem ungefilterten empfangenen Ereignisstrom fortgeschrieben und beeinflusst den Zustand der bisherigen Ausgänge nicht. Viewfilter und Wiederzeichnen berechnen vergangene Deltas oder Unwrap-Ergebnisse nicht erneut. Eine TEO-Zeitdifferenz bezieht sich damit auf die definierte ungefilterte Referenz, nicht plötzlich auf das vorherige sichtbare Ereignis. [CODE-STAMPS]
 
-### 6.3. <a id="semantischer-vertrag"></a>Semantischer Vertrag
+#### 6.3. <a id="semantischer-vertrag"></a>Semantischer Vertrag
 
 Die folgende Tabelle beschreibt notwendige Informationen. Sie ist keine fertige öffentliche JSON-Grammatik und insbesondere keine Festlegung eines späteren DS-Datenstroms.
 
@@ -559,7 +787,7 @@ Neue Metadaten nach einem bestehenden TIL-/LI-Reload erhalten eine neue Beschrei
 
 **Entwurfsvorschlag:** Die native TEO-Pipeline bildet die Blockzuordnung vor der Auslieferung. Der Browser projiziert diese ungefilterten Blöcke für seinen View. Snapshot und anschließende Livepakete müssen an einer definierten Sequenzgrenze anschließen, damit beim Verbindungsaufbau weder Doppelungen noch unmarkierte Lücken entstehen.
 
-### 6.4. <a id="http-liveübertragung-und-oberfläche"></a>HTTP, Liveübertragung und Oberfläche
+#### 6.4. <a id="http-liveübertragung-und-oberfläche"></a>HTTP, Liveübertragung und Oberfläche
 
 **Entwurfsvorschlag:** HTTP liefert eingebettete statische Dateien und die Anfangsbeschreibung; ein WebSocket liefert gebündelte Ereignisse, Blockaktualisierungen und Status. Es wird zunächst ein Liveprotokoll implementiert. Technische Empfangsbestätigungen dienen nur der Auslieferung an diesen Client und erlauben keine Targetsteuerung.
 
@@ -579,7 +807,7 @@ Beim Nachmessen bleibt der Scrollanker aus Block-ID und Offset erhalten. Ist der
 
 Logtexte werden als Text gerendert. Nutzdaten wie `<script>`, CSS oder Escape-Sequenzen dürfen keine ausführbare Wirkung erhalten. Stile stammen aus kontrollierten Paletten. Kopieren liefert den angezeigten Inhalt einschließlich echter LF und eine nachvollziehbare Kennzeichnung bereits gekürzter Daten.
 
-### 6.5. <a id="werkzeugdiagnosen-und-lebenszyklus"></a>Werkzeugdiagnosen und Lebenszyklus
+#### 6.5. <a id="werkzeugdiagnosen-und-lebenszyklus"></a>Werkzeugdiagnosen und Lebenszyklus
 
 Der heutige innere Loop kennt getrennte Ausgabe- und Diagnosewriter; der Aufrufer koppelt sie im Textmodus teilweise wieder. Für TEO muss die Trennung vom Programmeinstieg bis zum Decoderpfad durchgängig sein. Ein globales `io.Discard` auf einem gemeinsamen Writer wäre dafür keine hinreichende Lösung. [CODE-TRANSLATOR] [CODE-HANDLER]
 
@@ -589,7 +817,7 @@ Browser schließen, WebSocket trennen oder einen View einfrieren beendet die nat
 
 Ein nativer Neustart bekommt eine neue Laufkennung. Eine Wiederverbindung mit demselben noch laufenden Prozess darf nur tatsächlich vorhandenen Verlauf nachliefern. Ein bereits verdrängter Bereich wird als Lücke ausgewiesen; nach Neustart wird kein alter offener Block fortgesetzt.
 
-### 6.6. <a id="begrenzter-speicher-und-überlast"></a>Begrenzter Speicher und Überlast
+#### 6.6. <a id="begrenzter-speicher-und-überlast"></a>Begrenzter Speicher und Überlast
 
 **Festlegung des Entwurfs:** Ein Browser darf den neuen TEO-Zweig nicht zu einer blockierenden Rückwirkung auf die Erfassung machen. Das bedeutet keine Behauptung, dass sämtliche bisherigen Trice-Ausgänge schon entkoppelt sind; beispielsweise enthält der aktuelle VIS-Pfad synchrone Schreiboperationen. [CODE-VIS]
 
@@ -623,13 +851,13 @@ Bei Queueüberlauf wird die wartende Ausgabe des betroffenen Clients begrenzt ve
 
 Nach jeder bekannten Lücke wird ein offener Block getrennt beziehungsweise als unvollständig markiert. Weder Daten vor und nach der Lücke noch Daten verschiedener Läufe oder Quellen dürfen zu einer scheinbar vollständigen Meldung verkettet werden.
 
-### 6.7. <a id="freeze-snapshot"></a>Freeze-Snapshot
+#### 6.7. <a id="freeze-snapshot"></a>Freeze-Snapshot
 
 Ein eingefrorener View betrachtet eine begrenzte unveränderliche Momentaufnahme. Weitere Liveereignisse verändern diese nicht, auch wenn der zuvor letzte Block noch offen war. Änderungen der Tagwahl oder Darstellung projizieren denselben Snapshot erneut.
 
 Der Livepuffer läuft weiter. Fortsetzen verwendet den aktuellen verfügbaren Verlauf; zwischenzeitlich verdrängte Daten werden nicht als erhalten behauptet. Ein eingefrorener View erzeugt weder unbeschränkte Rückhaltung im Server noch eine wachsende Browserqueue.
 
-## 7. <a id="umsetzung-in-ausbaustufen"></a>Umsetzung in Ausbaustufen
+### 7. <a id="umsetzung-in-ausbaustufen"></a>Umsetzung in Ausbaustufen
 
 >Bitte illustriere mit Beispielen, damit die Verständlichkeit klarer wird.
 
@@ -649,9 +877,9 @@ Die Testgruppen enthalten sowohl Datenverträge als auch spätere Bedienabläufe
 
 Die vorherigen Teilstufen sind Entwicklungsmeilensteine. Der vollständige hier beschriebene Funktionsumfang ist erst nach der letzten Stufe erreicht. DS und Target-Steuerung sind separate spätere Vorhaben; sie sind keine versteckten Abnahmekriterien dieser Stufen.
 
-## 8. <a id="zu-realisierende-tests"></a>Zu realisierende Tests
+### 8. <a id="zu-realisierende-tests"></a>Zu realisierende Tests
 
-### 8.1. <a id="testaufbau-und-nachweise"></a>Testaufbau und Nachweise
+#### 8.1. <a id="testaufbau-und-nachweise"></a>Testaufbau und Nachweise
 
 Die Tests entstehen gemeinsam mit der jeweiligen Stufe. Dieser Draft enthält noch keine Implementierung und meldet daher keinen dieser Produkttests als bestanden.
 
@@ -669,7 +897,7 @@ Browserprüfungen decken die unterstützten aktuellen Desktopbrowser ab: Chromiu
 
 Die semantischen Testkennungen ersetzen eine fortlaufende Nummerierung. Wiederholte Testläufe sind nur nötig, wenn ein konkretes Risiko oder eine Änderung die betreffende Testgruppe betrifft.
 
-### 8.2. <a id="programmeinstiege-und-datenvertrag"></a>Programmeinstiege und Datenvertrag
+#### 8.2. <a id="programmeinstiege-und-datenvertrag"></a>Programmeinstiege und Datenvertrag
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -683,7 +911,7 @@ Die semantischen Testkennungen ersetzen eine fortlaufende Nummerierung. Wiederho
 | `TEST-DATA-IDENTITY` | Dieselbe Trice-ID mehrfach, danach neuer Lauf mit erneut beginnender Sequenz. | Alle Auftreten unterscheidbar; kein Überschreiben oder Weiterführen eines alten Blocks. |
 | `TEST-DATA-REVISION` | Lookup-/Formatbeschreibung während des Empfangs aktualisieren. | Neue Ereignisse referenzieren passende Metadaten; Vergangenheit wird nicht umgedeutet. |
 
-### 8.3. <a id="formatierung-und-metadaten"></a>Formatierung und Metadaten
+#### 8.3. <a id="formatierung-und-metadaten"></a>Formatierung und Metadaten
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -694,7 +922,7 @@ Die semantischen Testkennungen ersetzen eine fortlaufende Nummerierung. Wiederho
 | `TEST-FORMAT-STATE` | Delta-/Unwrap-Format mit herausgefilterten Zwischenereignissen; TEO an/aus und Tags wechseln. | Bisheriger CLI-Formatter unverändert; erfasste TEO-Werte stabil und gemäß ungefilterter Referenz. |
 | `TEST-METADATA-FIRST` | Erstes Ereignis eines gemischten Blocks ausblenden. | Kompakte Metadaten wechseln zum ersten ausgewählten Ereignis; dessen erfasste Werte werden nicht neu berechnet. |
 
-### 8.4. <a id="mehrzeilige-ereignisse-und-teil-logs"></a>Mehrzeilige Ereignisse und Teil-Logs
+#### 8.4. <a id="mehrzeilige-ereignisse-und-teil-logs"></a>Mehrzeilige Ereignisse und Teil-Logs
 
 Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Backslash beschrieben ist.
 
@@ -712,7 +940,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-BLOCK-LITERAL` | Native CLI-Escapefälle im Adapter; separat im Browser bereits aufbereiteten Text mit literalem Backslash und `n` sowie tatsächlichem CRLF einsetzen. | Native Escape-Semantik einmal angewendet; keine erneute Browserauflösung des literalen `\n`; CRLF genau ein Umbruch. |
 | `TEST-BLOCK-NO-SOFTWRAP` | Sehr lange einzelne Textzeile plus echte LF; Spalte schmalziehen. | Keine zusätzlichen Textzeilen; alle Originalzeilen in der Detailansicht vollständig zugänglich. |
 
-### 8.5. <a id="tag--und-komponentenauswahl"></a>Tag- und Komponentenauswahl
+#### 8.5. <a id="tag--und-komponentenauswahl"></a>Tag- und Komponentenauswahl
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -723,7 +951,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-COMPONENTS-MISSING` | Keine LI beziehungsweise kein Target-Zeitstempel vorhanden. | Passende Verfügbarkeitsanzeige/leere Zelle; kein erfundener Wert und kein eigenmächtiges Nachladen. |
 | `TEST-COMPONENTS-EMPTY` | `msg` OFF, danach alle Komponenten OFF. | Metadatenansicht mit passender Höhe; danach erreichbarer Hinweis und Einstellungen, Erfassung weiter aktiv. |
 
-### 8.6. <a id="breiten-und-wiederherstellung"></a>Breiten und Wiederherstellung
+#### 8.6. <a id="breiten-und-wiederherstellung"></a>Breiten und Wiederherstellung
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -735,7 +963,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-WIDTH-VIEWPORT` | Fenster verkleinern, dann vergrößern; zusätzlich W anfangs null. | Aktuelle Grenzen korrekt; bei W null auf Layout warten; kein automatisches Einblenden; Benutzerwert bleibt erhalten. |
 | `TEST-WIDTH-PADDING` | Außenbreite 16 bei zweimal 12 angefordertem Padding, Linien ON; danach Breite null. | Außenbreite bleibt 16; Insets intern begrenzt; bei null verschwindet alles. |
 
-### 8.7. <a id="umordnen-und-gesten"></a>Umordnen und Gesten
+#### 8.7. <a id="umordnen-und-gesten"></a>Umordnen und Gesten
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -745,7 +973,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-ORDER-OFFSCREEN` | Spalte über den sichtbaren horizontalen Ausschnitt verschieben. | Ziel über kontrolliertes Randscrollen erreichbar; kein Verlust einer Spalte. |
 | `TEST-ORDER-KEYBOARD` | Einstellungen und alternative Anordnungsbedienung per Tastatur verwenden. | Erreichbare, erkennbare Fokuspositionen; dieselbe Endordnung wie mit der Maus. |
 
-### 8.8. <a id="farben-dichte-und-sichtfenster"></a>Farben, Dichte und Sichtfenster
+#### 8.8. <a id="farben-dichte-und-sichtfenster"></a>Farben, Dichte und Sichtfenster
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -756,7 +984,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-SETTINGS-OVERLAY` | Einstellungen mehrfach öffnen/schließen. | Log-Viewport und Spaltenbreiten bleiben gleich; nach Schließen kein Seitenleistenrest. |
 | `TEST-TEXT-SAFE` | Nutztext mit `<script>`, HTML-Attributen, CSS und Steuersequenzen anzeigen/kopieren. | Keine Ausführung; erkennbare Textdarstellung und keine Veränderung der UI-Funktion. |
 
-### 8.9. <a id="persistenz"></a>Persistenz
+#### 8.9. <a id="persistenz"></a>Persistenz
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -767,7 +995,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-PREFS-ORIGIN` | Port/Hostname ändern oder Websitedaten löschen. | Gültige Anfangsansicht bei fehlendem Profil; keine behauptete geräteübergreifende Übernahme. |
 | `TEST-PREFS-TABS` | Zwei offene Tabs ändern ihre Auswahl; anschließend dritten Tab öffnen und Ansicht zurücksetzen. | Laufende Tabs unabhängig; neuer Tab verwendet zuletzt gespeicherten Zustand; Reset entfernt nur TEO-Präferenzen. |
 
-### 8.10. <a id="diagnosen"></a>Diagnosen
+#### 8.10. <a id="diagnosen"></a>Diagnosen
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -776,7 +1004,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-DIAG-DISCONNECT` | Serververbindung im Browser verlieren, vorhandene Logs untersuchen. | Klarer Nicht-live-Status; Daten bleiben lesbar; Wiederverbindung gemäß Lauf-/Lückenregel. |
 | `TEST-DIAG-BOUNDED` | Viele wiederholte Werkzeugmeldungen erzeugen. | Begrenzte Einträge/Bytes und nachvollziehbare Wiederholungszähler; keine unbeschränkte UI- oder Speichervergrößerung. |
 
-### 8.11. <a id="verlauf-freeze-und-suche"></a>Verlauf, Freeze und Suche
+#### 8.11. <a id="verlauf-freeze-und-suche"></a>Verlauf, Freeze und Suche
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -788,7 +1016,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-SEARCH-SCOPE` | Treffer in sichtbaren, ausgeblendeten und verdrängten Beiträgen sowie mehreren Textzeilen. | Suche gemäß definiertem Sicht-/Verlaufsumfang; keine Änderung der Tagwahl und keine erfundenen Treffer. |
 | `TEST-SCROLL-EVICTION` | Scrollankerblock wird regulär verdrängt. | Stabiler nächster vorhandener Bezug und Verlaufsstatus; kein Bezug auf recycelte falsche Daten. |
 
-### 8.12. <a id="mehrere-clients-und-überlast"></a>Mehrere Clients und Überlast
+#### 8.12. <a id="mehrere-clients-und-überlast"></a>Mehrere Clients und Überlast
 
 | Kennung | Prüfszenario | Erwartetes Ergebnis |
 | --- | --- | --- |
@@ -801,7 +1029,7 @@ Die folgenden Texte enthalten echte LF, außer wo ausdrücklich ein literaler Ba
 | `TEST-CLIENT-LIMIT` | Mehr als die konfigurierte Clientzahl verbinden, danach Clients schließen. | Verständliche Begrenzung; vorhandene Views weiter aktiv; freigegebene Plätze wieder verwendbar. |
 | `TEST-CLIENT-NOCONTROL` | Alle Viewaktionen durchführen und native Konfiguration/Targetzugriffe beobachten. | Keine Änderung von Empfang, CLI-/VIS-Filtern, Formatstrings oder Targetzustand durch Viewaktionen. |
 
-### 8.13. <a id="lastprofile-und-abschlusskriterien"></a>Lastprofile und Abschlusskriterien
+#### 8.13. <a id="lastprofile-und-abschlusskriterien"></a>Lastprofile und Abschlusskriterien
 
 Die Lastprüfung beginnt mit einer deterministischen synthetischen Quelle. Vorgeschlagene Profile sind ein moderater kontinuierlicher Strom, kurze hohe Bursts sowie große mehrzeilige Ereignisse. Ereignisrate, Textmenge, Browserzahl, Hardware, CPU-Zeit, maximaler Speicher und sichtbare Verluste werden im Nachweis angegeben.
 
@@ -809,15 +1037,15 @@ Vor einer Leistungszusage werden Zielraten für die vorgesehenen Rechner festgel
 
 Ein Stufenabschluss verlangt bestandene zugeordnete Tests und eine kurze Dokumentation verbleibender Grenzen. Für die Gesamtfreigabe müssen die bisherigen Anwendungs-Ausgabepfade regressionsfrei bleiben und die neue Bedienung auf den vorgesehenen Plattformen nachvollziehbar funktionieren. Reine Screenshotvergleiche ersetzen die semantischen Text-, Identitäts- und Lückentests nicht.
 
-## 9. <a id="ds-erweiterung--konfliktinventar-für-später"></a>DS-Erweiterung — Konfliktinventar für später
+### 9. <a id="ds-erweiterung--konfliktinventar-für-später"></a>DS-Erweiterung — Konfliktinventar für später
 
-### 9.1. <a id="ziel-und-ausdrücklich-offener-stand"></a>Ziel und ausdrücklich offener Stand
+#### 9.1. <a id="ziel-und-ausdrücklich-offener-stand"></a>Ziel und ausdrücklich offener Stand
 
 Die spätere DS-Funktion soll möglichst denselben TEO-View verwenden. Der aktuelle DS empfängt RPC-Aufrufe wie `WriteLine` und `WriteEventLine`. Das bisherige `EventLine` enthält `Fragments`, `Tags` und `Prefixes`, aber keine vollständigen benannten Komponenten, Ereignisgrenzen und Formatbeschreibungen je Producer. Daraus lässt sich die neue TEO-Semantik nicht zuverlässig durch Textzerlegung rekonstruieren. [CODE-DS] [CODE-EVENTLINE]
 
 **In v2 werden weder eine Vorrangpolicy noch ein neues DS-Protokoll festgelegt.** Die folgende Tabelle ist ein Arbeitsinventar. Ihre rechte Spalte enthält mögliche Ansätze, keine verbindlichen Entscheidungen oder vorgezogenen Implementierungsaufträge.
 
-### 9.2. <a id="mögliche-kollisionen"></a>Mögliche Kollisionen
+#### 9.2. <a id="mögliche-kollisionen"></a>Mögliche Kollisionen
 
 | Konfliktfeld | Konkrete mögliche Kollision | Unverbindlicher Ansatz für die spätere Diskussion |
 | --- | --- | --- |
@@ -840,7 +1068,7 @@ Die spätere DS-Funktion soll möglichst denselben TEO-View verwenden. Der aktue
 | Werkzeugdiagnosen und Verlust | Eine Quelle verliert Daten, eine andere läuft weiter; Diagnosen haben verschiedene Herkunft. | Herkunft und Lückenbereich mitliefern; Diagnoseanzeige vom Target-Tagfilter getrennt halten. |
 | Versionen und unvollständige Metadaten | Ältere Producer kennen neue Beschreibungen nicht; Ereignisinformation ist bereits verloren. | Fähigkeiten/Version aushandeln oder kennzeichnen; keine fehlenden Ereignisgrenzen oder Zeitsemantik erfinden. |
 
-### 9.3. <a id="was-ein-veränderter-ds-datenstrom-tragen-könnte"></a>Was ein veränderter DS-Datenstrom tragen könnte
+#### 9.3. <a id="was-ein-veränderter-ds-datenstrom-tragen-könnte"></a>Was ein veränderter DS-Datenstrom tragen könnte
 
 Die Übertragung zusätzlicher Metadaten ist eine plausible Richtung. Ein späterer Entwurf könnte je Quelle eine Beschreibung übertragen und in den Daten darauf verweisen:
 
@@ -856,11 +1084,11 @@ Damit wären Konflikte erkennbar und spätere Entscheidungen begründbar. Die Fe
 
 Es wird hier weder eine verpflichtende JSON-Grammatik noch ein neues RPC-Verfahren oder Migrationsverfahren beschlossen. Quellenkennungen im TEO-Modell bereiten eine spätere Anbindung vor, ohne jetzt einen DS-Aggregator zu implementieren.
 
-### 9.4. <a id="spätere-prüffamilien"></a>Spätere Prüffamilien
+#### 9.4. <a id="spätere-prüffamilien"></a>Spätere Prüffamilien
 
 Für den späteren DS-Entwurf sind kollidierende Tagdefinitionen, identische Trice-IDs verschiedener Quellen, unterschiedliche Zeitbasen, verschachtelte offene Blöcke, Formatwechsel und gemischte Producer-Versionen vorzumerken. Die konkreten erwarteten Ergebnisse entstehen erst mit der jeweiligen Policy. Diese Fälle sind keine Abnahmevoraussetzung der in v2 beschriebenen TEO-Stufen.
 
-## 10. <a id="vor-beginn-der-umsetzung-zu-prüfende-vorschläge"></a>Vor Beginn der Umsetzung zu prüfende Vorschläge
+### 10. <a id="vor-beginn-der-umsetzung-zu-prüfende-vorschläge"></a>Vor Beginn der Umsetzung zu prüfende Vorschläge
 
 Die fachlichen Anforderungen stehen fest. Die folgenden ergänzenden Regeln sind bewusst als Vorschläge konkretisiert und sollten vor der jeweiligen Implementierungsstufe bewertet werden:
 
@@ -877,11 +1105,11 @@ Die fachlichen Anforderungen stehen fest. Die folgenden ergänzenden Regeln sind
 
 Eine Änderung eines solchen Vorschlags muss die zugehörigen Beispiele und Tests gemeinsam anpassen. Die DS-Vorrangpolicy gehört ausdrücklich nicht in diese Prüfung der ersten TEO-Umsetzung.
 
-## 11. <a id="quellen-und-ausgangscode"></a>Quellen und Ausgangscode
+### 11. <a id="quellen-und-ausgangscode"></a>Quellen und Ausgangscode
 
 Die Anforderungen stammen aus der Abstimmung vom 23. November 2026. Die Quellen belegen den untersuchten Ausgangscode und die verwendeten Browsermechanismen. Die vorgeschlagenen TEO-Funktionen werden dadurch nicht als bereits implementiert dargestellt.
 
-### 11.1. <a id="trice"></a>Trice
+#### 11.1. <a id="trice"></a>Trice
 
 Alle folgenden Codelinks beziehen sich auf den geprüften Commit `473e13c91220add6e2b27caff69c6038fa348a8f`.
 
@@ -897,7 +1125,7 @@ Alle folgenden Codelinks beziehen sich auf den geprüften Commit `473e13c91220ad
 - **[CODE-DS]** — Bestehender Displayserver.
 - **[CODE-VIS]** — VIS-Router und Ausgabeverhalten.
 
-### 11.2. <a id="browser-go-und-dokumentwerkzeug"></a>Browser, Go und Dokumentwerkzeug
+#### 11.2. <a id="browser-go-und-dokumentwerkzeug"></a>Browser, Go und Dokumentwerkzeug
 
 - **[WEB-STORAGE]** — `localStorage`, Persistenz und Fehlerfälle.
 - **[WEB-ORIGIN]** — Trennung nach Protokoll, Host und Port.
@@ -908,7 +1136,7 @@ Alle folgenden Codelinks beziehen sich auf den geprüften Commit `473e13c91220ad
 - **[GO-EMBED]** — Einbetten statischer Dateien im Go-Binary.
 - **[MDTOC]** — Originalwerkzeug des Benutzers für Inhaltsverzeichnis und Überschriftenverwaltung.
 
-## 12. <a id="dateien-und-inhaltsverzeichnis"></a>Dateien und Inhaltsverzeichnis
+### 12. <a id="dateien-und-inhaltsverzeichnis"></a>Dateien und Inhaltsverzeichnis
 
 | Datei | Inhalt |
 | --- | --- |
@@ -947,7 +1175,3 @@ mdtoc check handsoff_TEO_v2.md
 [WEB-WEBSOCKET]: https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
 [GO-EMBED]: https://pkg.go.dev/embed
 [MDTOC]: https://github.com/rokath/mdtoc
-
-
-
-

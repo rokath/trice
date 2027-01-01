@@ -1,5 +1,45 @@
+# Optionale Demo: Interaktives Bifurkationsdiagramm
 
-# Handoff: Interaktive Trice-Bifurkationsdemo (Aufgabe aufteilen!  )
+**Stand:** 2027-01-01 · **Status:** Architekturkonzept, nichts implementiert.
+
+**Idee:** Ein STM32G0B1 mit 16 MHz berechnet die logistische Abbildung für viele Parameterwerte und sendet die Punkte per Trice über UART. LabPlot zeichnet daraus ein sich verdichtendes Bifurkationsdiagramm. Über eine kleine Desktop-App mit Schiebereglern zoomt man hinein; die App schickt dazu ABC-Kommandos über `tlog` an das Target.
+
+**Nutzen:** Eine anschauliche Demo, die mehrere Trice-Stärken zeigt: geringe Target-Last, binäre Übertragung, Live-Visualisierung, Kommandos zum Target über dieselbe UART. Geeignet für Vorträge und Videos.
+
+## Abhängigkeiten
+
+Braucht                       | Warum
+----------------------------- | -------------------------------------------------------------------------------------------------------------------------
+Kommandos von Apps zum Target | fehlt heute; erster Anwendungsfall in [CLI-Schnittstellen](optional-CLI-interfaces.md) (Entwurf: `-tcpListen` mit NDJSON)
+ABC                           | vorhanden ([abc_asynchronous_broadcast_commands.md](../rm/abc_asynchronous_broadcast_commands.md))
+LabPlot, `-vis`               | vorhanden ([examples/LabPlotDemo](../../examples/LabPlotDemo))
+G0B1-Board                    | vorhanden (`examples/G0B1_*`)
+Wird genutzt von              | [Publikationen](optional-publications.md) (Video)
+
+## Ist-Zustand im Code
+
+- Kein TCP-Eingang für Kommandos in `tlog`; Tastaturkommandos zum Target gehen nur im `-ds`-Modus.
+- ABC und die LabPlot-Kette über `-vis` sind vorhanden. Ob ein G0B1-Beispiel schon ABC-Kommandos empfängt, ist nicht geprüft.
+
+## Offene Entscheidungen
+
+1. Form des Kommando-Eingangs: `-tcpListen` nur für diese Demo oder ein allgemeiner Eingang (`-ctrl`, `-inject`, `-api`), siehe [CLI-Schnittstellen](optional-CLI-interfaces.md).
+2. Umfang des host-seitigen Trice-Encoders (welche Makrovarianten als JSON).
+3. Demo-App: Go mit eingebettetem HTML, wie im Entwurf bevorzugt, oder anders.
+
+## Nächste Schritte
+
+Der Entwurf empfiehlt, die Arbeit aufzuteilen:
+
+1. Teil A: Target-Demo ohne Interaktion (Berechnung, Trice-Ausgabe, LabPlot-Anzeige).
+2. Teil B: Kommando-Eingang in `tlog`, unabhängig von der Demo getestet.
+3. Teil C: interaktive Steuerung mit Demo-App.
+
+Anhang: Handoff zur Bifurkationsdemo.
+
+---
+
+## Anhang: Handoff: Interaktive Trice-Bifurkationsdemo (Aufgabe aufteilen!  )
 
 **Projekt:** rokath/trice  
 **Zielplattform:** STM32G0B1, 16 MHz  
@@ -9,7 +49,7 @@
 
 ---
 
-## 1. Grundidee
+### 1. Grundidee
 
 Eine attraktive, interaktive Visualisierungsdemo soll mehrere wesentliche Fähigkeiten von Trice demonstrieren:
 
@@ -28,7 +68,7 @@ Die Erweiterung soll ausdrücklich nicht demospezifisch sein.
 
 ---
 
-## 2. Mathematische Grundlage
+### 2. Mathematische Grundlage
 
 Die logistische Abbildung lautet:
 
@@ -46,7 +86,7 @@ Je nach Parameter \(r\) ergeben sich periodische oder chaotische Zustände.
 
 Bei zunehmendem \(r\) treten Periodenverdopplungen auf, die schließlich in chaotisches Verhalten übergehen.
 
-### 2.1 Bifurkationsdiagramm
+#### 2.1 Bifurkationsdiagramm
 
 Horizontal wird \(r\), vertikal \(x\) dargestellt.
 
@@ -80,9 +120,9 @@ Eine interaktive Vergrößerung ermöglicht das Erkunden immer kleinerer Struktu
 
 ---
 
-## 3. Datenerzeugung auf dem Mikrocontroller
+### 3. Datenerzeugung auf dem Mikrocontroller
 
-### 3.1 Initiale Parameter
+#### 3.1 Initiale Parameter
 
 | Parameter | Vorgesehener Wert |
 |---|---|
@@ -96,7 +136,7 @@ Eine interaktive Vergrößerung ermöglicht das Erkunden immer kleinerer Struktu
 | Samples pro Parameter und Durchlauf | 100 |
 | Gesamtdauer eines Durchlaufs | 10,1 s |
 
-### 3.2 Persistente Zustände
+#### 3.2 Persistente Zustände
 
 **Jeder Parameterwert erhält einen eigenen Zustand \(x_i\).**
 
@@ -120,7 +160,7 @@ Die Zahlen bezeichnen jeweils die Iterationen des betreffenden Parameterwerts.
 
 Alle berechneten Werte werden übertragen. Insbesondere werden die anfänglichen Einschwingwerte nicht verworfen.
 
-### 3.3 Initialisierung
+#### 3.3 Initialisierung
 
 Wichtig:
 
@@ -138,7 +178,7 @@ Ein geeigneter gemeinsamer Startwert ist beispielsweise:
 x_0=0.314159265
 \]
 
-### 3.4 Pseudocode
+#### 3.4 Pseudocode
 
 ```c
 uint32_t x[101];
@@ -168,7 +208,7 @@ Die 16-Bit-Auflösung der übertragenen Visualisierungswerte muss nicht der inte
 
 ---
 
-## 4. Visualisierung durch fortlaufende Verdichtung
+### 4. Visualisierung durch fortlaufende Verdichtung
 
 Die Punkte sollen sich über mehrere Durchläufe akkumulieren.
 
@@ -194,7 +234,7 @@ Bei 1000 Samples/s entstehen:
 
 Die zunächst dünn besetzte Punktwolke verdichtet sich zunehmend.
 
-### Anforderungen an LabPlot
+#### Anforderungen an LabPlot
 
 - XY-Darstellung statt einer gewöhnlichen Zeitreihenkurve.
 - Punkte möglichst ohne Verbindungslinien.
@@ -210,13 +250,13 @@ Eine zweidimensionale Häufigkeitsdarstellung wäre eine spätere Option, ist ab
 
 ---
 
-## 5. UART-Datenübertragung
+### 5. UART-Datenübertragung
 
 Die UART soll bidirektional verwendet werden.
 
 RTT wird ausdrücklich nicht eingesetzt.
 
-### 5.1 Datenvolumen
+#### 5.1 Datenvolumen
 
 Ein Trice mit einem 16-Bit-Nutzwert benötigt ohne Timestamp zunächst 6 Bytes, zuzüglich gegebenenfalls Framing-Overhead.
 
@@ -236,7 +276,7 @@ Bei zwei 16-Bit-Werten beträgt die nominelle Trice-Größe 8 Bytes.
 
 Hier ist das Framing noch nicht berücksichtigt.
 
-### 5.2 Empfohlene Baudrate
+#### 5.2 Empfohlene Baudrate
 
 **230400 Baud** erscheint als sinnvoller Ausgangspunkt.
 
@@ -246,7 +286,7 @@ Für eine Übertragung beider Werte als 32-Bit-Daten wären bereits 120 kbit/s o
 
 230400 oder gegebenenfalls 460800 Baud wären dafür geeigneter.
 
-### 5.3 Auflösung beim Zoom
+#### 5.3 Auflösung beim Zoom
 
 Für tiefe Vergrößerungen reicht eine absolute 16-Bit-Codierung von \(r\) über den gesamten Bereich [3,4] nicht aus.
 
@@ -262,7 +302,7 @@ Für die erste Implementierung ist die Abwägung zwischen Einfachheit und Bandbr
 
 ---
 
-# 6. Interaktive Steuerung
+### 6. Interaktive Steuerung
 
 Die Demo soll später eine interaktive Veränderung des Parameterbereichs ermöglichen.
 
@@ -279,7 +319,7 @@ Außerdem muss die Visualisierung verhindern, dass Punkte aus verschiedenen Zoom
 
 ---
 
-# 7. Gesamtarchitektur
+### 7. Gesamtarchitektur
 
 ```text
                  PC A oder PC B
@@ -350,9 +390,9 @@ Der TCP-Eingang stellt den Rückkanal bereit.
 
 ---
 
-# 8. Neue universelle tlog-Funktion: `-tcpListen`
+### 8. Neue universelle tlog-Funktion: `-tcpListen`
 
-## 8.1 Grundentscheidung
+#### 8.1 Grundentscheidung
 
 Ursprünglich war ein Schalter `-abcListen` vorgesehen.
 
@@ -372,7 +412,7 @@ Die Funktion soll sowohl normale Trices als auch ABC-Kommandos unterstützen.
 
 Damit ist sie nicht auf Steuerkommandos beschränkt.
 
-## 8.2 JSON-Nachrichtenformat
+#### 8.2 JSON-Nachrichtenformat
 
 Die JSON-Schlüssel entsprechen unmittelbar den vorhandenen Trice-Makronamen.
 
@@ -418,7 +458,7 @@ Das JSON-Protokoll sollte grundsätzlich sämtliche unterstützten Trice-Makrova
 
 Für eine erste Implementierung genügt eine Teilmenge.
 
-## 8.3 Nachrichtenabgrenzung
+#### 8.3 Nachrichtenabgrenzung
 
 Vorgeschlagen wird **NDJSON** (Newline Delimited JSON).
 
@@ -438,7 +478,7 @@ Der TCP-Empfänger sollte die maximale Zeilenlänge begrenzen.
 
 ---
 
-# 9. Verarbeitung in tlog
+### 9. Verarbeitung in tlog
 
 ```text
               TCP-Client
@@ -510,9 +550,9 @@ Die Funktionen sollten unabhängig vom TCP-Transport implementiert werden, sodas
 
 ---
 
-# 10. ID-Verwaltung und Entkopplung
+### 10. ID-Verwaltung und Entkopplung
 
-## 10.1 Keine festen IDs reservieren
+#### 10.1 Keine festen IDs reservieren
 
 Eine wichtige Architekturentscheidung:
 
@@ -531,7 +571,7 @@ Somit können sich IDs ändern, ohne dass die Demo-App angepasst werden muss.
 
 Voraussetzung ist, dass Firmware und `tlog` dieselbe ID-Zuordnung verwenden.
 
-## 10.2 Bereitstellung der ABC-IDs
+#### 10.2 Bereitstellung der ABC-IDs
 
 Die benötigten Kommandoeinträge müssen in `til.json` vorhanden sein.
 
@@ -554,7 +594,7 @@ Sie muss auf keinem PC oder Mikrocontroller tatsächlich ausgeführt werden.
 
 Anschließend erzeugt `trice generate -abc` wie bisher die passende Empfängertabelle.
 
-## 10.3 Mehrdeutige IDs
+#### 10.3 Mehrdeutige IDs
 
 Trice ABC erlaubt, dass unterschiedliche Sende-Aufrufstellen dieselben Kommandonamen verwenden, aber unterschiedliche IDs erhalten.
 
@@ -578,7 +618,7 @@ Eine globale Reservierung von ID-Bereichen ist dafür nicht notwendig.
 
 ---
 
-# 11. Spiegelung ausgehender Trices im Log
+### 11. Spiegelung ausgehender Trices im Log
 
 Alle über `-tcpListen` erfolgreich an die UART übergebenen Nachrichten sollen zusätzlich in der normalen Logausgabe erscheinen.
 
@@ -616,9 +656,9 @@ Eine explizite Ausführungsbestätigung kann bei Bedarf durch eine Antwort des T
 
 ---
 
-# 12. Kleine externe Demo-App
+### 12. Kleine externe Demo-App
 
-## 12.1 Vorgeschlagene Implementierung
+#### 12.1 Vorgeschlagene Implementierung
 
 **Go mit eingebettetem HTML und JavaScript.**
 
@@ -630,7 +670,7 @@ Das funktioniert auf Windows, Linux und macOS.
 
 Die App könnte auch auf einem anderen PC laufen und ihre JSON-Kommandos über das Netzwerk an `tlog` schicken.
 
-## 12.2 Bedienoberfläche
+#### 12.2 Bedienoberfläche
 
 Prinzipskizze:
 
@@ -658,7 +698,7 @@ Prinzipskizze:
 
 Die genaue Gestaltung ist noch offen.
 
-### Vorgesehene Funktionen
+##### Vorgesehene Funktionen
 
 **Center-Slider**
 
@@ -682,7 +722,7 @@ Die Demo-App muss weder numerische Trice-IDs noch UART-Protokolldetails kennen.
 
 ---
 
-# 13. ABC auf dem Target
+### 13. ABC auf dem Target
 
 Der STM32 verwendet die bestehende Trice-ABC-Empfangslogik.
 
@@ -722,7 +762,7 @@ Normale empfangene Trices ohne ABC-Suffix lösen nicht automatisch Funktionen au
 
 ---
 
-# 14. Interaktiver Zoom
+### 14. Interaktiver Zoom
 
 Der besonders interessante Teil der Demo besteht im Erkunden immer feinerer Strukturen.
 
@@ -770,7 +810,7 @@ Bei tieferen Zoomstufen begrenzt außerdem die interne numerische Genauigkeit di
 
 ---
 
-# 15. Bestehende Funktionen, die genutzt werden können
+### 15. Bestehende Funktionen, die genutzt werden können
 
 Im Trice-Repository sind bereits wichtige Komponenten vorhanden:
 
@@ -798,7 +838,7 @@ Für die neue Funktion soll kein serieller Splitter verwendet werden.
 
 ---
 
-# 16. Sicherheits- und Robustheitsaspekte
+### 16. Sicherheits- und Robustheitsaspekte
 
 Der TCP-Listener sollte standardmäßig nur auf `127.0.0.1` lauschen.
 
@@ -821,9 +861,9 @@ Insbesondere sind Adressierung, Wiederholungen, Acknowledgements und Authentifiz
 
 ---
 
-# 17. Offene technische Entscheidungen
+### 17. Offene technische Entscheidungen
 
-### A. Datenformat für die XY-Visualisierung
+##### A. Datenformat für die XY-Visualisierung
 
 Zwei Möglichkeiten stehen im Vordergrund:
 
@@ -832,7 +872,7 @@ Zwei Möglichkeiten stehen im Vordergrund:
 
 Zu prüfen ist, welche Variante sich mit `tlog -vis` und LabPlot am einfachsten realisieren lässt.
 
-### B. Zoom und LabPlot
+##### B. Zoom und LabPlot
 
 Die externe App kann den Parameterbereich auf dem Target verändern.
 
@@ -846,7 +886,7 @@ Mögliche einfache Lösung:
 
 Eine automatische Steuerung von LabPlot selbst ist zunächst nicht erforderlich.
 
-### C. Umfang des universellen Trice-Encoders
+##### C. Umfang des universellen Trice-Encoders
 
 Für eine erste Implementierung:
 
@@ -862,23 +902,23 @@ Später gegebenenfalls:
 - Weitere Trice-Typen.
 - Andere Eingangswege als TCP.
 
-### D. TIL-Mehrdeutigkeiten
+##### D. TIL-Mehrdeutigkeiten
 
 Zunächst sollen mehrdeutige Zuordnungen abgewiesen werden.
 
 Eine allgemeinere Lösung für mehrere Sender kann später ergänzt werden.
 
-### E. Performance von LabPlot
+##### E. Performance von LabPlot
 
 Es sollte experimentell geprüft werden, wie sich die kontinuierliche Akkumulation von Hunderttausenden Punkten auf die Darstellungsgeschwindigkeit auswirkt.
 
 ---
 
-# 18. Vorgeschlagene Umsetzung
+### 18. Vorgeschlagene Umsetzung
 
 Die Arbeiten lassen sich in drei weitgehend unabhängige Teile zerlegen.
 
-## Teil A: Bifurkationsgenerator
+#### Teil A: Bifurkationsgenerator
 
 STM32-Firmware:
 
@@ -890,7 +930,7 @@ STM32-Firmware:
 
 Damit entsteht bereits eine eigenständig nutzbare Visualisierungsdemo.
 
-## Teil B: Universelle TCP-Eingangsschnittstelle
+#### Teil B: Universelle TCP-Eingangsschnittstelle
 
 `tlog` erweitern:
 
@@ -905,7 +945,7 @@ Damit entsteht bereits eine eigenständig nutzbare Visualisierungsdemo.
 
 Diese Erweiterung soll unabhängig von der Bifurkationsdemo getestet werden.
 
-## Teil C: Interaktive Steuerung
+#### Teil C: Interaktive Steuerung
 
 - ABC-Handler auf dem STM32 ergänzen.
 - Demo-App mit Go und HTML implementieren.
@@ -915,7 +955,7 @@ Diese Erweiterung soll unabhängig von der Bifurkationsdemo getestet werden.
 
 ---
 
-# 19. Wesentliche Architekturentscheidungen
+### 19. Wesentliche Architekturentscheidungen
 
 1. **LabPlot bleibt das Visualisierungsprogramm.**
 2. **`tlog` bleibt die zentrale PC-seitige Trice-Komponente.**
@@ -935,11 +975,11 @@ Diese Erweiterung soll unabhängig von der Bifurkationsdemo getestet werden.
 
 ---
 
-# 20. Zusammenfassung
+### 20. Zusammenfassung
 
 Das Vorhaben besteht aus zwei sich ergänzenden Projektergebnissen.
 
-### Ergebnis 1: Attraktive Embedded-Visualisierungsdemo
+##### Ergebnis 1: Attraktive Embedded-Visualisierungsdemo
 
 Ein STM32G0B1 berechnet bei nur 16 MHz die logistische Abbildung für viele Parameterwerte.
 
@@ -949,7 +989,7 @@ LabPlot zeigt ein sich fortlaufend verdichtendes Bifurkationsdiagramm.
 
 Durch interaktiven Zoom lassen sich die charakteristischen Strukturen chaotischer Systeme erkunden.
 
-### Ergebnis 2: Allgemeine Trice-TCP-Eingangsschnittstelle
+##### Ergebnis 2: Allgemeine Trice-TCP-Eingangsschnittstelle
 
 Eine neue Option
 
@@ -975,4 +1015,3 @@ Die gesendeten Nachrichten erscheinen mit einem eigenen Prefix auch im Log.
 Dadurch entsteht eine plattformübergreifende und weitgehend entkoppelte Möglichkeit, beliebige Trice-Nachrichten und ABC-Kommandos von externen Anwendungen an ein Target zu senden.
 
 **Zentrale Zielsetzung: Eine überzeugende Trice-Demo mit möglichst wenig demospezifischem Zusatzcode und einer kleinen, dauerhaft nützlichen Erweiterung des bestehenden Trice-Werkzeugkastens.**
-

@@ -1,16 +1,117 @@
-# handsoff_interfaces_v1 — Trice / tlog Schnittstellen und Migration
+# Optionale tlog-CLI-Schnittstellen
+
+**Stand:** 2027-01-01 · **Status:** zurückgestellt. Nichts davon ist entschieden oder beauftragt.
+
+Dieses Dokument fasst die Überlegungen zu neuen `tlog`-Ein- und Ausgängen zusammen. Der Entwurf v1 steht unverändert im [Anhang](#anhang-entwurf-v1-vom-17112026).
+
+**Vorgehen:** Einen ersten konkreten Anwendungsfall wählen, ihn mit dem billigsten Mechanismus aus [Ansätze](#ansätze) umsetzen, danach neu bewerten. Kein großes Framework auf Vorrat.
+
+## Ist-Zustand
+
+Ausgänge, die `tlog` heute hat (Quelle: [internal/args/init.go](../../internal/args/init.go), [internal/do/do.go](../../internal/do/do.go)):
+
+Schalter                     | Wirkung
+---------------------------- | -------------------------------------------------------------------------------------
+`-logFormat text\|json\|kv`  | Format der dekodierten Ausgabe auf stdout; `json` ist NDJSON, eine Zeile pro Ereignis
+`-logfile`, `-lf`            | zusätzlich dieselbe Ausgabe in eine Textdatei
+`-binaryLogfile`, `-blf`     | Empfangsbytes vor Dekoder und Filter in eine Datei
+`-tcp`                       | dieselbe Ausgabe an genau einen TCP-Client, z. B. PuTTY
+`-displayserver`, `-ds`      | fertige Zeilen an `trice ds`, der Ausgaben mehrerer Logger sammelt
+`-vis` (mehrfach)            | ausgewählte numerische Werte als CSV oder per UDP, z. B. für LabPlot
+`-logLevel`, `-pick`, `-ban` | ein gemeinsamer Filter für alle dekodierten Ausgaben
+
+Was damit schon geht:
+
+- **Mehrere Filter:** `tlog -p COM7 -binaryLogfile trace.bin` schreibt die Rohdaten. Weitere Prozesse lesen sie live mit eigenen Filtern, z. B. `tlog -p FILE -args trace.bin -pick err`.
+- **Maschinenlesbare Ereignisse:** `tlog -logFormat json` liefert NDJSON auf stdout, das andere Werkzeuge per Pipe lesen können.
+- **Mehrere Targets in einer Anzeige:** je Target ein `tlog -ds`, dazu ein `trice ds`.
+
+**Belegte Schwäche:** `triceOutput` in [do.go](../../internal/do/do.go) verbindet stdout, `-tcp` und `-logfile` mit `io.MultiWriter`. Das schreibt nacheinander und synchron:
+
+- Ein langsamer TCP-Client oder ein hängendes Terminal bremst alle Ausgaben.
+- Bei einem Schreibfehler, z. B. wenn der TCP-Client die Verbindung trennt, bricht `io.MultiWriter` ab und schreibt in die folgenden Ziele nicht mehr.
+- `-tcp` wartet beim Start in `Accept`, bis sich ein Client verbindet.
+
+Ob dadurch auch Empfangsdaten verloren gehen, etwa durch einen überlaufenden UART-Puffer, ist nicht geprüft.
+
+## Ideengeschichte
+
+Stand                                                   | Idee                                                                                                                      | Ergebnis
+------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------
+Bifurkationsdemo ([Demo](optional-Bifurcation-demo.md)) | `-abcListen`, dann `-tcpListen 127.0.0.1:9002`: NDJSON-Trices und ABC-Kommandos zum Target schicken                       | zu demospezifisch und nur TCP
+CLI-Architektur-Handoff (Nov. 2026)                     | ein gemeinsamer Endpunkt für Apps, mit Operationen wie `inject`, `subscribe`, `status` ([Skizze](ref/cli_control_api.svg)) | Tendenz zu Variante B/C unten, nichts entschieden
+`handsoff_tlog_out` (Nov. 2026)                         | universelles, wiederholbares `-out`, jeder Ausgang mit eigenem `level`/`pick`/`ban`                                       | zu komplex; ersetzt durch „weiterer `tlog` liest Rohdaten“
+`handsoff_tlog_schnittstellendesign`                    | `-out` ohne eigene Filter, `-ctrl` mehrfach für genau ein Target, begrenzte Queues                                        | in v1 übernommen
+Entwurf v1 (17.11.2026)                                 | alles zusammen, 112 Anwendungsfälle, Arbeitsplan mit 17 Schritten                                                         | Syntax offen (§13.2); zurückgestellt
+
+Die Vorentwürfe stehen in der Git-Historie, z. B. `git show 100ba1eb^:docs/_scratchPad/obsolete/handsoff_tlog_out.md`; ebenso `_handsoff_tlog_CLI_Architektur.md` und `handsoff_tlog_schnittstellendesign.md`.
+
+Varianten für den Eingang zum Target aus dem CLI-Architektur-Handoff (alle nicht implementiert):
+
+Variante               | Beispiel                                                  | Vorteil                                      | Nachteil
+---------------------- | --------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------
+A operationsbezogen    | `-control inject:tcp://127.0.0.1:9002`                    | jede Aufgabe einzeln einschaltbar            | für `subscribe`, `status` ggf. eigene Endpunkte
+B gemeinsamer Endpunkt | `-control tcp://127.0.0.1:9002` und `{"op":"inject",...}` | ein Port für mehrere Operationen und Clients | Protokoll, Antworten und Rechte müssen definiert werden
+C wie B, Name `-api`   | `-api tcp://127.0.0.1:9002`                               | Name deckt auch Ausgaben und Status ab       | Namensentscheidung
+D nur Einspeisung      | `-inject tcp://127.0.0.1:9002`                            | sehr klein und klar                          | später ggf. weiterer Schalter nötig
+
+Was über alle Entwürfe stabil blieb:
+
+- Genau eine Datenquelle (`-port`) pro `tlog`-Prozess. Mehrere Targets sind mehrere Prozesse.
+- `trice ds` bleibt ein Sammler fertiger Zeilen und dekodiert nichts.
+- Rohdaten-Ausgänge bekommen die Bytes vor Dekoder und Filter.
+- Kein Ausgang darf den Empfang aufhalten.
+- Eine DLT-Bridge ist ein eigenes Programm, nicht Teil von `tlog` oder der Firmware.
+- Die bestehende CLI bleibt gültig; keine stillen Verhaltensänderungen.
+
+## Ansätze
+
+Ansatz | Idee                                                                                                | Aufwand          | Einschätzung
+------ | --------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------
+A      | **Bedarfsgetrieben:** alte Schalter behalten, nur konkrete Lücken einzeln schließen                 | klein bis mittel | empfohlen als Startpunkt
+B      | **Prozesse kombinieren:** `tlog` liefert Rohdaten und NDJSON; Filter, VCD, DLT in eigenen Prozessen | mittel           | passt zu A, ergibt unterschiedliche Filter ohne Framework
+C      | **Gemeinsamer Endpunkt** `-api`: `subscribe` liefert NDJSON, `inject` schickt Kommandos zum Target  | mittel bis groß  | sinnvoll, sobald mehrere externe Apps anstehen; könnte `-tcp` ersetzen
+D      | **Universelles `-out`** nach Entwurf v1                                                             | groß             | vereinfacht erst, wenn alte Schalter abgelöst werden; bis dahin zwei Wege für dasselbe
+
+## Anwendungsfälle
+
+Fall                                                                     | Heute                                        | Lücke                            | Billigster Weg
+------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------- | -------------------------------------------------------------------
+Kommandos zum Target (Bifurkation, [Demo](optional-Bifurcation-demo.md)) | nur Tastatur über `-ds`-Kommandozeile        | kein Eingang für externe Apps    | A: ein Eingang (`-ctrl`, `-inject` oder `-api`), nur TCP, nur lokal
+VCD für GTKWave ([VCD](optional-VCD-GTKWave.md))                         | –                                            | kein VCD-Format                  | B: Konverter über NDJSON, z. B. `tlog -logFormat json \| trice vcd`
+Mehrere Filter gleichzeitig                                              | `-binaryLogfile` plus weitere `tlog -p FILE` | nur über das Dateisystem         | B: optional Rohdaten per TCP statt Datei
+DLT-Viewer                                                               | –                                            | keine Bridge                     | B: eigenes Programm liest NDJSON
+Entfernte Anzeige                                                        | `-tcp` (ein Client), `-ds`                   | `-tcp` blockiert, nur ein Client | A: `-tcp` nicht blockierend machen; später ggf. C
+TEO im Browser ([TEO](optional-TEO.md))                                  | –                                            | kein Ereignisstrom für Apps      | B oder C: NDJSON-Strom
+Langsamer Ausgang bremst alles                                           | `io.MultiWriter`                             | belegt, siehe Ist-Zustand        | A: Ausgänge entkoppeln, zuerst mit Test nachweisen
+
+## Nächste Schritte, wenn das Thema wieder aufgenommen wird
+
+1. Ersten Anwendungsfall wählen. Kandidaten: Kommandos zum Target oder VCD.
+2. Das Blockieren von `io.MultiWriter` mit einem Test nachweisen (langsamer TCP-Client, getrennte Verbindung) und entscheiden, ob es vorher behoben wird.
+3. Für den gewählten Fall den billigsten Weg aus der Tabelle umsetzen, in kleinen PRs.
+4. Danach dieses Dokument neu bewerten: Reicht A/B weiter, oder lohnt C bzw. D?
+
+Aus v1 bleibt dafür wertvoll: die 112 Anwendungsfälle (Anhang §2), die verifizierten Rollen von TCP4 und UDP4 (§1.3), die Queue-Regeln (§4) und die Testmatrix (§13.1).
+
+---
+
+## Anhang: Entwurf v1 vom 17.11.2026
+
+Unverändert übernommen; nur Überschriftenebenen und Linkpfade sind angepasst. Die Ist-Angaben beziehen sich auf `wip` vom 17.11.2026.
+
 
 **Stand:** 17. November 2026 · **Status:** konsolidiertes Nachdenk- und Designdokument **v1**, kein Implementierungsauftrag.  
 **Repository:** <https://github.com/rokath/trice> · **ausgewerteter Dokumentationsbranch:** `wip`, HEAD `f7b819207d7e435159890227b7a5fd360d3ec727` (17.11.2026).  
 **Ist-Angaben:** geprüft gegen `wip`-CLI-Hilfe und Quellcode; **Zukunft-Angaben sind Syntaxvorschläge**, keine existierenden Optionen.  
 
-## 0. Leseanleitung
+### 0. Leseanleitung
 
 Die folgende Fallliste ist **anwendungsfallorientiert**: Jede Minitabelle zeigt unmittelbar unter **Jetzt** eine oder mehrere denkbare **Zukunft**-Zeilen. Gleiche Syntax in beiden Zeilen bedeutet **unverändert lassen**. Leeres **Jetzt** bedeutet: **der konkrete neue Workflow ist noch nicht implementiert**. Ein Beispiel mit mehreren Befehlen durch Semikolon/Kommentare ist **auf getrennte Prozesse/Terminals aufzuteilen** und keine fertig ausführbare Einzeile. Alle künftigen Adressen, Namen von Bridge-Programmen und neue Flags sind Arbeitssyntax, nicht freigegebenes CLI.
 
 Die Beispiele beanspruchen **nicht**, jede mögliche Kombination aller Schalter abzubilden; aufgeführt sind die relevanten *Anwendungsfälle* und die aktuellen `tlog`-Optionen einschließlich weniger sichtbarer Diagnose-, Alias-, Zeit-, DS- und Framing-Fälle. `tlog` entspricht dem Logmodus `trice log`; `trice ds`, `trice shutdown` und `trice generate` sind **andere** Trice-Subcommands und werden nur eingebunden, wenn sie für das Schnittstellendesign notwendig sind.
 
-## 1. Verbindlicher Architekturvertrag
+### 1. Verbindlicher Architekturvertrag
 
 1. **Ein Prozess, genau eine Datenquelle / ein `-port`.** Keine wiederholten `-port`-Flags, kein `-port DS`, keine Mehr-Target-Dekodierung in `tlog`. `-p`, `-port`, `-args`, UART-/RTT-Parameter behalten im neuen Modell ihren Sinn. Pro tlog-Instanz gibt es genau eine Datenquelle. `-port` wählt sie aus. Serielle Einstellungen bleiben einzeln benennbar. Für Netzwerkverbindungen kann eine URI Rolle und Adresse zusammenfassen. -args bleibt für bestehende Aufrufe und adapterspezifische Argumente verfügbar.
 2. **`-out` darf beliebig oft vorkommen.** Eine Output-Spezifikation bestimmt Sink, Serialisierung und ggf. numerische/signalbezogene Transformation. **Keine eigenen allgemeinen Log-Level-, `-pick`- oder `-ban`-Filter pro `-out`.**
@@ -21,7 +122,7 @@ Die Beispiele beanspruchen **nicht**, jede mögliche Kombination aller Schalter 
 7. **Mehrere Targets sind mehrere `tlog`-Prozesse** mit eigener TIL, Framing, Dekodierung, Filterung und CLI. Der vorhandene `trice ds` sammelt deren **fertig dekodierte/formatierte Zeilen**; er dekodiert keine Trice-Binärdaten und hat **keine eigenen Trice-Level-/Tagfilter**.
 8. **Bestehende CLI ist zuerst weiterhin gültig.** Neuer Code parallel zu altem, kein sofortiges Deprecation und keine stillen Verhaltensänderungen; getrennte, überprüfbare Migrationsphasen.
 
-### 1.1 Datenwege
+#### 1.1 Datenwege
 
 ```text
                     genau ein Target
@@ -54,7 +155,7 @@ Die Beispiele beanspruchen **nicht**, jede mögliche Kombination aller Schalter 
 
 **Nicht verwechseln:** Eine `-out`-Queue ist ein Host-Transportpuffer, kein Target-Ringpuffer. Eine Datei als Raw-Sink kann Lücken haben; die Binärdatei stellt keine verlustfreie Aufzeichnung sicher. `-ctrl`-Befehle können dem Target absichtlich Daten schreiben, dürfen aber nicht mehrere Writer gleichzeitig auf dieselbe Verbindung loslassen.
 
-### 1.2 Vorläufige Grammatik, bewusst unverbindlich
+#### 1.2 Vorläufige Grammatik, bewusst unverbindlich
 
 ```text
 -out 'sink=<URI>;format=<raw|text|json|kv|vis|vcd>;...'
@@ -67,7 +168,7 @@ trice shutdown -connect ds://127.0.0.1:61497
 Die tatsächliche CLI könnte auch `-out vcd:datei.vcd` erlauben; die Minibeispiele verwenden beide **historisch diskutierten** Schreibweisen. Beide können erst nach Festlegung von Parsing, Quoting, gleichzeitigen Zielen, Dateisemantik und `stdout` umgesetzt werden. Client/Server-Rolle explizit angeben (`tcp-listen://` vs `tcp-connect://`); Netzwerk-Listener standardmäßig **Loopback**. Kein zusätzlicher Spezialschalter je Viewer.
 
 
-### 1.3 Legacy-Netzwerkports: Richtung steht in `-port`, nicht in `-args`
+#### 1.3 Legacy-Netzwerkports: Richtung steht in `-port`, nicht in `-args`
 
 Der reale `wip`-Code legt die Richtung **durch den Porttyp** fest. Die Adresse in `-args` beschreibt nur das jeweilige Ziel bzw. die lokale Bind-Adresse. Eine IP-Adresse ist kein Befehl, Server oder Client zu sein.
 
@@ -102,11 +203,11 @@ Der Displayserver ist eine andere Kategorie: `trice ds` hat **kein `-port` und k
 
 **Verifiziert:** [`receiver.go` auf `wip`](https://github.com/rokath/trice/blob/wip/internal/receiver/receiver.go) (`newTCP4Connection`, `newUDPConnection`, `newTCP4Connection.Write`, `udp4.Write`, `NewReadWriteCloser`). Die Rollen sind *Ist-Code*, die URI-Aliase sind *Zukunftsvorschlaege*.
 
-## 2. Alle relevanten Anwendungsfälle: Jetzt direkt über Zukunft
+### 2. Alle relevanten Anwendungsfälle: Jetzt direkt über Zukunft
 
-### A. Ein Target und dessen Eingangsweg
+#### A. Ein Target und dessen Eingangsweg
 
-#### 01. UART unter Windows
+##### 01. UART unter Windows
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -115,7 +216,7 @@ Der Displayserver ist eine andere Kategorie: `trice ds` hat **kein `-port` und k
 
 Der eine -port bleibt bestehen; keine Mehrfach-Quelle in einer Instanz.
 
-#### 02. UART unter Linux
+##### 02. UART unter Linux
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -124,7 +225,7 @@ Der eine -port bleibt bestehen; keine Mehrfach-Quelle in einer Instanz.
 
 Serielle Gerätenamen bleiben gültig; Schnittstellenentwurf ist betriebssystemneutral.
 
-#### 03. Serielle Leitung mit anderem Baudwert
+##### 03. Serielle Leitung mit anderem Baudwert
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -133,7 +234,7 @@ Serielle Gerätenamen bleiben gültig; Schnittstellenentwurf ist betriebssystemn
 
 Bewährte Port-Parameter nicht ohne Not umbenennen.
 
-#### 04. Serielle Rahmeneinstellungen
+##### 04. Serielle Rahmeneinstellungen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -142,7 +243,7 @@ Bewährte Port-Parameter nicht ohne Not umbenennen.
 
 Line-Settings sind Parameter der Target-Verbindung, nicht von -out.
 
-#### 05. SEGGER J-Link RTT
+##### 05. SEGGER J-Link RTT
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -151,7 +252,7 @@ Line-Settings sind Parameter der Target-Verbindung, nicht von -out.
 
 Zusätzliche J-Link-Parameter werden weiterhin über -args übergeben.
 
-#### 06. J-Link mit spezifischer MCU
+##### 06. J-Link mit spezifischer MCU
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -160,7 +261,7 @@ Zusätzliche J-Link-Parameter werden weiterhin über -args übergeben.
 
 Komplexe -args-Strings funktionieren weiterhin; keine Pflicht, sie in -port umzuziehen.
 
-#### 07. ST-Link RTT
+##### 07. ST-Link RTT
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -169,7 +270,7 @@ Komplexe -args-Strings funktionieren weiterhin; keine Pflicht, sie in -port umzu
 
 Bestehender Reader bleibt unverändert.
 
-#### 08. OpenOCD als Quelle
+##### 08. OpenOCD als Quelle
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -178,7 +279,7 @@ Bestehender Reader bleibt unverändert.
 
 Im Receiver-Code als OPENOCD/OPEN-OCD/OOCD/OCD vorhanden; der konkrete OpenOCD-Adapter hat eigene Voraussetzungen.
 
-#### 09. Binäre Logs per TCP empfangen
+##### 09. Binäre Logs per TCP empfangen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -187,7 +288,7 @@ Im Receiver-Code als OPENOCD/OPEN-OCD/OOCD/OCD vorhanden; der konkrete OpenOCD-A
 
 Dieser TCP4-Port ist ein **Dial-Client** (`net.DialTCP`) zum **Server** `127.0.0.1:17001`; die `-args`-Adresse beschreibt den Remote-Server. Er ist bereits ein brauchbarer Empfaenger fuer einen **zukuenftigen RAW-`tcp-listen`-Ausgang** von A0. Er ist **kein eigener Listener**, und sein technisch vorhandenes `Write` ist keine implizite Target-Steuerberechtigung beim Fan-out.
 
-#### 10. Binäre Logs per UDP empfangen
+##### 10. Binäre Logs per UDP empfangen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -196,7 +297,7 @@ Dieser TCP4-Port ist ein **Dial-Client** (`net.DialTCP`) zum **Server** `127.0.0
 
 Aktuell **UDP-Listener** (`net.ListenUDP`) fuer empfangene Trice-Bytes; `-args 0.0.0.0:17005` ist die **lokale** Bind-Adresse, keine Gegenstelle. Er kann UDP-Unicast und bei passenden LAN-Bedingungen Broadcast empfangen, **tritt aber keiner Multicast-Gruppe bei**; ein zweiter Prozess auf demselben lokalen Port scheitert normalerweise. `Write`/Target-TX ist nicht unterstuetzt.
 
-#### 11. Fortlaufendes Nachlesen einer Binärdatei
+##### 11. Fortlaufendes Nachlesen einer Binärdatei
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -205,7 +306,7 @@ Aktuell **UDP-Listener** (`net.ListenUDP`) fuer empfangene Trice-Bytes; `-args 0
 
 FILE liest anhängende Bytes weiter, auch wenn der Writer seine Datei noch nicht geschlossen hat.
 
-#### 12. Endliche Binärdatei wiedergeben
+##### 12. Endliche Binärdatei wiedergeben
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -214,7 +315,7 @@ FILE liest anhängende Bytes weiter, auch wenn der Writer seine Datei noch nicht
 
 FILEBUFFER endet nach EOF; geeignet für deterministische Tests.
 
-#### 13. Hexadezimale Testbytes
+##### 13. Hexadezimale Testbytes
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -223,7 +324,7 @@ FILEBUFFER endet nach EOF; geeignet für deterministische Tests.
 
 DUMP ist ein Alias für diesen Eingabetyp; der Inhalt sind bereits Bytes, keine Trice-IDs.
 
-#### 14. Dezimale Testbytes
+##### 14. Dezimale Testbytes
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -232,7 +333,7 @@ DUMP ist ein Alias für diesen Eingabetyp; der Inhalt sind bereits Bytes, keine 
 
 BUFFER ist ein alternativer Name der dezimalen Bytequelle.
 
-#### 15. Endlicher TCP-Testmodus
+##### 15. Endlicher TCP-Testmodus
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -241,9 +342,9 @@ BUFFER ist ein alternativer Name der dezimalen Bytequelle.
 
 Bestehender, derzeit primär testinterner Modus; muss nicht als offizieller öffentlicher Workflow beworben werden.
 
-### B. Decoder, Protokoll, Tabellen
+#### B. Decoder, Protokoll, Tabellen
 
-#### 16. TREX dekodieren
+##### 16. TREX dekodieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -252,7 +353,7 @@ Bestehender, derzeit primär testinterner Modus; muss nicht als offizieller öff
 
 TREX ist voreingestellt; -out arbeitet erst nach den jeweiligen Decoder-Schritten.
 
-#### 17. CHAR-Stream betrachten
+##### 17. CHAR-Stream betrachten
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -261,7 +362,7 @@ TREX ist voreingestellt; -out arbeitet erst nach den jeweiligen Decoder-Schritte
 
 Bei CHAR keine erfundene Trice-Event-Struktur für JSON/VCD annehmen.
 
-#### 18. Hexdump statt Trice-Dekodierung
+##### 18. Hexdump statt Trice-Dekodierung
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -270,7 +371,7 @@ Bei CHAR keine erfundene Trice-Event-Struktur für JSON/VCD annehmen.
 
 DUMP ist eine Decoder-/Monitoransicht; Rohdaten-Ausgang greift unabhängig davon vor der Dekodierung ab.
 
-#### 19. TCOBS-Frames
+##### 19. TCOBS-Frames
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -279,7 +380,7 @@ DUMP ist eine Decoder-/Monitoransicht; Rohdaten-Ausgang greift unabhängig davon
 
 Framing muss zum Target passen; bestehende Abkürzung -pf bleibt.
 
-#### 20. COBS-Frames
+##### 20. COBS-Frames
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -288,7 +389,7 @@ Framing muss zum Target passen; bestehende Abkürzung -pf bleibt.
 
 Rohdaten bleiben mit ihren vorhandenen COBS-Frame-Delimitern erhalten.
 
-#### 21. Ohne Paketframing
+##### 21. Ohne Paketframing
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -297,7 +398,7 @@ Rohdaten bleiben mit ihren vorhandenen COBS-Frame-Delimitern erhalten.
 
 Dieser Sonderfall ist bei Raw-Queue-Verlust schwer resynchronisierbar; nicht unbemerkt auf COBS/TCOBS umstellen.
 
-#### 22. Prüfung auf einzelnes Record pro Frame
+##### 22. Prüfung auf einzelnes Record pro Frame
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -306,7 +407,7 @@ Dieser Sonderfall ist bei Raw-Queue-Verlust schwer resynchronisierbar; nicht unb
 
 Validierungsoption bleibt; nur verwenden, wenn das Target-Frame-Modell dazu passt.
 
-#### 23. Doppelte 16-Bit-IDs
+##### 23. Doppelte 16-Bit-IDs
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -315,7 +416,7 @@ Validierungsoption bleibt; nur verwenden, wenn das Target-Frame-Modell dazu pass
 
 Dekoder-Konfiguration bleibt pro Target.
 
-#### 24. Cycle-Counter-Fehler unterdrücken
+##### 24. Cycle-Counter-Fehler unterdrücken
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -324,7 +425,7 @@ Dekoder-Konfiguration bleibt pro Target.
 
 Default bleibt die Fehlererkennung; das Flag deaktiviert den entsprechenden Bericht.
 
-#### 25. Big-Endian-Target
+##### 25. Big-Endian-Target
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -333,7 +434,7 @@ Default bleibt die Fehlererkennung; das Flag deaktiviert den entsprechenden Beri
 
 Byteordnung betrifft Eingangsdekodierung; nicht einzelne Ausgänge.
 
-#### 26. Default-Trice-Parameterbreite
+##### 26. Default-Trice-Parameterbreite
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -342,7 +443,7 @@ Byteordnung betrifft Eingangsdekodierung; nicht einzelne Ausgänge.
 
 Mit der Target-Konfiguration synchron halten.
 
-#### 27. Verschlüsselte Trices dekodieren
+##### 27. Verschlüsselte Trices dekodieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -351,7 +452,7 @@ Mit der Target-Konfiguration synchron halten.
 
 Passwort bzw. Schlüssel gehören zum Decoder, nicht zu -out. Reelle Geheimnisse nicht in Shell-History ablegen.
 
-#### 28. Schlüssel anzeigen
+##### 28. Schlüssel anzeigen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -360,7 +461,7 @@ Passwort bzw. Schlüssel gehören zum Decoder, nicht zu -out. Reelle Geheimnisse
 
 Bestehende Diagnose-/Entwicklerfunktion; neue -out-Option darf keine Schlüssel im Eventstrom verbreiten.
 
-#### 29. Trice-ID-Tabelle
+##### 29. Trice-ID-Tabelle
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -369,7 +470,7 @@ Bestehende Diagnose-/Entwicklerfunktion; neue -out-Option darf keine Schlüssel 
 
 -i und -idlist sind vorhandene Alternativnamen.
 
-#### 30. Source-Location-Tabelle
+##### 30. Source-Location-Tabelle
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -378,7 +479,7 @@ Bestehende Diagnose-/Entwicklerfunktion; neue -out-Option darf keine Schlüssel 
 
 Standortinformationen bleiben vom allgemeinen Ausgaberouting getrennt.
 
-#### 31. Location-Daten deaktivieren
+##### 31. Location-Daten deaktivieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -387,7 +488,7 @@ Standortinformationen bleiben vom allgemeinen Ausgaberouting getrennt.
 
 Möglich ohne Aenderung der TIL-Dekodierung.
 
-#### 32. Automatisches Neuladen der TIL/LI
+##### 32. Automatisches Neuladen der TIL/LI
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -396,7 +497,7 @@ Möglich ohne Aenderung der TIL-Dekodierung.
 
 Datei-Aenderungen werden im laufenden Logger bereits verfolgt; VCD ist Sonderfall wegen unveränderlichem Header-Schema.
 
-#### 33. Macro-Alias definieren
+##### 33. Macro-Alias definieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -405,7 +506,7 @@ Datei-Aenderungen werden im laufenden Logger bereits verfolgt; VCD ist Sonderfal
 
 Bestehende Alias-Optionen auch für künftiges typed Event-Modell berücksichtigen.
 
-#### 34. String-Macro-Alias definieren
+##### 34. String-Macro-Alias definieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -414,7 +515,7 @@ Bestehende Alias-Optionen auch für künftiges typed Event-Modell berücksichtig
 
 Abweichende Typ-Semantik für triceS() respektieren.
 
-#### 35. Eigene Taggruppe registrieren
+##### 35. Eigene Taggruppe registrieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -423,7 +524,7 @@ Abweichende Typ-Semantik für triceS() respektieren.
 
 Wird global vor Filtern und Visualisierung aufgelöst; keine eigene Tagregel pro -out.
 
-#### 36. typeX0-Benutzerpakete
+##### 36. typeX0-Benutzerpakete
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -432,9 +533,9 @@ Wird global vor Filtern und Visualisierung aufgelöst; keine eigene Tagregel pro
 
 Weitere vorhandene Werte wie counted:<format> bleiben; bei Rohdaten werden Pakete nicht vorher entfernt.
 
-### C. Eine gemeinsame Logauswahl und Formatierung
+#### C. Eine gemeinsame Logauswahl und Formatierung
 
-#### 37. Alle Logereignisse anzeigen
+##### 37. Alle Logereignisse anzeigen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -443,7 +544,7 @@ Weitere vorhandene Werte wie counted:<format> bleiben; bei Rohdaten werden Paket
 
 Globale Auswahl gilt für alle nicht-raw Ausgänge. Bei Standard-stdout bleibt der alte Aufruf möglich.
 
-#### 38. Alle dekodierten Logereignisse ausblenden
+##### 38. Alle dekodierten Logereignisse ausblenden
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -452,7 +553,7 @@ Globale Auswahl gilt für alle nicht-raw Ausgänge. Bei Standard-stdout bleibt d
 
 Raw-Daten werden trotzdem aufgezeichnet; Filter wirken nur auf dekodierte Ausgaben.
 
-#### 39. Prioritätsschwelle setzen
+##### 39. Prioritätsschwelle setzen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -461,7 +562,7 @@ Raw-Daten werden trotzdem aufgezeichnet; Filter wirken nur auf dekodierte Ausgab
 
 Priorität global. Ein gleichzeitig aktiver JSON-Ausgang erhält ebenfalls nur diese Events.
 
-#### 40. Tag-Auswahl durch -pick
+##### 40. Tag-Auswahl durch -pick
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -470,7 +571,7 @@ Priorität global. Ein gleichzeitig aktiver JSON-Ausgang erhält ebenfalls nur d
 
 Mehrfaches -pick ist bereits erlaubt; nicht zusammen mit -ban verwenden.
 
-#### 41. Tags durch -ban ausblenden
+##### 41. Tags durch -ban ausblenden
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -479,7 +580,7 @@ Mehrfaches -pick ist bereits erlaubt; nicht zusammen mit -ban verwenden.
 
 Ein gemeinsamer Ausschluss für alle dekodierten -out.
 
-#### 42. Schwelle mit zusätzlichem Pick
+##### 42. Schwelle mit zusätzlichem Pick
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -488,7 +589,7 @@ Ein gemeinsamer Ausschluss für alle dekodierten -out.
 
 Bestehende Semantik nicht durch die neue CLI ändern.
 
-#### 43. Text im Terminal
+##### 43. Text im Terminal
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -497,7 +598,7 @@ Bestehende Semantik nicht durch die neue CLI ändern.
 
 Kein -out bedeutet in der Migrationsphase exakt das bisherige Terminalverhalten.
 
-#### 44. Maschinenlesbares NDJSON
+##### 44. Maschinenlesbares NDJSON
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -506,7 +607,7 @@ Kein -out bedeutet in der Migrationsphase exakt das bisherige Terminalverhalten.
 
 Eine JSON-Zeile pro Event; Diagnosen separat halten. Nur für passende TREX-Dekodierung.
 
-#### 45. Key-Value-Ausgabe
+##### 45. Key-Value-Ausgabe
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -515,7 +616,7 @@ Eine JSON-Zeile pro Event; Diagnosen separat halten. Nur für passende TREX-Deko
 
 Nicht den formatierten Terminaltext erneut parsen.
 
-#### 46. Hostzeitstempel anpassen
+##### 46. Hostzeitstempel anpassen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -524,7 +625,7 @@ Nicht den formatierten Terminaltext erneut parsen.
 
 Hostzeit ist Empfangszeit, nicht Targetzeit. -hs off/zero etc. bleiben vorhanden.
 
-#### 47. Target-Timestamp allgemein
+##### 47. Target-Timestamp allgemein
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -533,7 +634,7 @@ Hostzeit ist Empfangszeit, nicht Targetzeit. -hs off/zero etc. bleiben vorhanden
 
 Zeitauflösung wird pro Target bestimmt, nicht pro Viewer.
 
-#### 48. 16-Bit-Zeitstempel
+##### 48. 16-Bit-Zeitstempel
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -542,7 +643,7 @@ Zeitauflösung wird pro Target bestimmt, nicht pro Viewer.
 
 Wraparound und Skalierung weiterhin aus der Decoder-/Timestamp-Konfiguration.
 
-#### 49. 32-Bit-Zeitstempel
+##### 49. 32-Bit-Zeitstempel
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -551,7 +652,7 @@ Wraparound und Skalierung weiterhin aus der Decoder-/Timestamp-Konfiguration.
 
 Vorhandene optionale ts32-Formate unbeschädigt lassen.
 
-#### 50. 16-Bit-Delta
+##### 50. 16-Bit-Delta
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -560,7 +661,7 @@ Vorhandene optionale ts32-Formate unbeschädigt lassen.
 
 Deltaberechnung bleibt eine Darstellungsoption.
 
-#### 51. 32-Bit-Delta
+##### 51. 32-Bit-Delta
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -569,7 +670,7 @@ Deltaberechnung bleibt eine Darstellungsoption.
 
 Für VCD die unabhängige Tickfrequenz-/Counterfrage beachten.
 
-#### 52. Zeitspalte ohne Targetstamp
+##### 52. Zeitspalte ohne Targetstamp
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -578,7 +679,7 @@ Für VCD die unabhängige Tickfrequenz-/Counterfrage beachten.
 
 Keine erfundene Targetzeit bei ungestempelten Records.
 
-#### 53. Timestamp-Arithmetik
+##### 53. Timestamp-Arithmetik
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -587,7 +688,7 @@ Keine erfundene Targetzeit bei ungestempelten Records.
 
 Stamp-Expressions stehen für Text bereit; die VCD-Zeitlogik muss konsistente Counterbasis haben.
 
-#### 54. Präfix
+##### 54. Präfix
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -596,7 +697,7 @@ Stamp-Expressions stehen für Text bereit; die VCD-Zeitlogik muss konsistente Co
 
 Bei DS-Aggregation zur Unterscheidung der Targets nützlich.
 
-#### 55. Suffix
+##### 55. Suffix
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -605,7 +706,7 @@ Bei DS-Aggregation zur Unterscheidung der Targets nützlich.
 
 Textdarstellung, nicht Rohdaten manipulieren.
 
-#### 56. Farben
+##### 56. Farben
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -614,7 +715,7 @@ Textdarstellung, nicht Rohdaten manipulieren.
 
 ANSI-Sequenzen dürfen nicht in JSON/VCD/Raw geraten.
 
-#### 57. Quellort anzeigen
+##### 57. Quellort anzeigen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -623,7 +724,7 @@ ANSI-Sequenzen dürfen nicht in JSON/VCD/Raw geraten.
 
 Location-Formatformat an die bestehende printf-Syntax anpassen; Beispiel ist schematisch.
 
-#### 58. Pfadtiefe für Location begrenzen
+##### 58. Pfadtiefe für Location begrenzen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -632,7 +733,7 @@ Location-Formatformat an die bestehende printf-Syntax anpassen; Beispiel ist sch
 
 Beeinflusst nur die Darstellung/Statistik, nicht die TIL.
 
-#### 59. Trice-ID anzeigen
+##### 59. Trice-ID anzeigen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -641,7 +742,7 @@ Beeinflusst nur die Darstellung/Statistik, nicht die TIL.
 
 Zeilenausgabe kann mehrere Records zusammensetzen; ID bezieht sich auf den ersten.
 
-#### 60. Newline automatisch ergänzen
+##### 60. Newline automatisch ergänzen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -650,7 +751,7 @@ Zeilenausgabe kann mehrere Records zusammensetzen; ID bezieht sich auf den erste
 
 Legacy-Zeilenkomposition weiter testen.
 
-#### 61. Mehrzeilige Ausgabe einrücken
+##### 61. Mehrzeilige Ausgabe einrücken
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -659,7 +760,7 @@ Legacy-Zeilenkomposition weiter testen.
 
 Textformatter-Eigenschaft, keine Filtereigenschaft.
 
-#### 62. Unsigned-Semantik
+##### 62. Unsigned-Semantik
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -668,7 +769,7 @@ Textformatter-Eigenschaft, keine Filtereigenschaft.
 
 Vorzeichenformate nicht unbemerkt ändern.
 
-#### 63. Trice-Statistiken
+##### 63. Trice-Statistiken
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -677,7 +778,7 @@ Vorzeichenformate nicht unbemerkt ändern.
 
 Zählt erfolgreich dekodierte ID-basierte Events auch vor Host-Filter.
 
-#### 64. Tag-Statistiken
+##### 64. Tag-Statistiken
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -686,7 +787,7 @@ Zählt erfolgreich dekodierte ID-basierte Events auch vor Host-Filter.
 
 Separate Statistik über effektiv erkannte Tags.
 
-#### 65. Kombinierte Statistik
+##### 65. Kombinierte Statistik
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -695,7 +796,7 @@ Separate Statistik über effektiv erkannte Tags.
 
 Bleibt Diagnosefunktion. Späterer Drop-Report muss zusätzlich pro -out anzeigen.
 
-#### 66. Decoder-Debug
+##### 66. Decoder-Debug
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -704,7 +805,7 @@ Bleibt Diagnosefunktion. Späterer Drop-Report muss zusätzlich pro -out anzeige
 
 Zeigt interne TREX-/Deframing-/Decryption-Schritte. Nicht vergessen; Diagnose nicht in JSON/Pipes mischen.
 
-#### 67. Eingangsbytes anzeigen
+##### 67. Eingangsbytes anzeigen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -713,7 +814,7 @@ Zeigt interne TREX-/Deframing-/Decryption-Schritte. Nicht vergessen; Diagnose ni
 
 Byte-Chunks zeigen; keine zweite Raw-Ausgabe mit garantierten Framegrenzen.
 
-#### 68. Verbose-Betrieb
+##### 68. Verbose-Betrieb
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -722,7 +823,7 @@ Byte-Chunks zeigen; keine zweite Raw-Ausgabe mit garantierten Framegrenzen.
 
 Zusätzliche Betriebsdiagnose; anders als der Decoder-Schalter -debug.
 
-#### 69. Test-Tabellenformat
+##### 69. Test-Tabellenformat
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -731,9 +832,9 @@ Zusätzliche Betriebsdiagnose; anders als der Decoder-Schalter -debug.
 
 Bestehender Sondermodus; keine Annahme, dass JSON/DS gleichzeitig kompatibel sind.
 
-### D. Bestehende Ausgaben, Aufzeichnung, Visualisierung
+#### D. Bestehende Ausgaben, Aufzeichnung, Visualisierung
 
-#### 70. Text in eine Datei schreiben
+##### 70. Text in eine Datei schreiben
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -742,7 +843,7 @@ Bestehender Sondermodus; keine Annahme, dass JSON/DS gleichzeitig kompatibel sin
 
 Legacy-Dateilog appendet. Neuer Sink darf vorhandene Dateisemantik nicht versehentlich ändern.
 
-#### 71. Textdatei mit Zeitnamen
+##### 71. Textdatei mit Zeitnamen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -751,7 +852,7 @@ Legacy-Dateilog appendet. Neuer Sink darf vorhandene Dateisemantik nicht versehe
 
 Auto-Namen sind eine separate Dateinamens-Policy und bedürfen Tests.
 
-#### 72. Rohdaten an eine Binärdatei anhängen
+##### 72. Rohdaten an eine Binärdatei anhängen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -761,7 +862,7 @@ Auto-Namen sind eine separate Dateinamens-Policy und bedürfen Tests.
 
 Raw-Ausgabe vor Decoder und Filter; auch mit -logLevel off. Nonblocking bedeutet: Datei kann bei Überlast Lücken haben.
 
-#### 73. Rohdaten nach automatisch benannter Datei
+##### 73. Rohdaten nach automatisch benannter Datei
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -770,7 +871,7 @@ Raw-Ausgabe vor Decoder und Filter; auch mit -logLevel off. Nonblocking bedeutet
 
 Die bestehende -blf-Alias-Schreibweise bleibt während der Parallelmigration.
 
-#### 74. Textausgabe über einen TCP-Listener
+##### 74. Textausgabe über einen TCP-Listener
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -780,7 +881,7 @@ Die bestehende -blf-Alias-Schreibweise bleibt während der Parallelmigration.
 
 Heute einfacher Textstream mit nur einem angenommenen Client; neuer Listener soll mehrere Clients über getrennte Queues erlauben.
 
-#### 75. Numerische CSV-Datei via -vis
+##### 75. Numerische CSV-Datei via -vis
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -789,7 +890,7 @@ Heute einfacher Textstream mit nur einem angenommenen Client; neuer Listener sol
 
 Schematische spätere Syntax. Transformations-spezifische Tag-Auswahl ist nicht ein unabhängiger allgemeiner -out-Filter.
 
-#### 76. Live-CSV via UDP an LabPlot
+##### 76. Live-CSV via UDP an LabPlot
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -798,7 +899,7 @@ Schematische spätere Syntax. Transformations-spezifische Tag-Auswahl ist nicht 
 
 LabPlot erhält pro Messpunkt ein Datagramm; UDP ist best effort.
 
-#### 77. Mehrere numerische -vis-Ausgaben
+##### 77. Mehrere numerische -vis-Ausgaben
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -807,7 +908,7 @@ LabPlot erhält pro Messpunkt ein Datagramm; UDP ist best effort.
 
 Wiederholbarkeit existiert heute für -vis und soll später allgemein für -out gelten.
 
-#### 78. Werte umrechnen und CSV-Header schreiben
+##### 78. Werte umrechnen und CSV-Header schreiben
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -816,7 +917,7 @@ Wiederholbarkeit existiert heute für -vis und soll später allgemein für -out 
 
 Werte v0..v11, ts, ts16/32 und Formelparser heute vorhanden; Grammatik/Quoting später testen.
 
-#### 79. Legacy -vis mit log=drop
+##### 79. Legacy -vis mit log=drop
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -825,7 +926,7 @@ Werte v0..v11, ts, ts16/32 und Formelparser heute vorhanden; Grammatik/Quoting s
 
 Bewusst NICHT semantisch identisch: Neuer -out darf andere Ausgänge nicht unterdrücken. Alte log=drop-Semantik bis zur Migration erhalten.
 
-#### 80. Ungefilterte Aufzeichnung trotz Terminalfilter
+##### 80. Ungefilterte Aufzeichnung trotz Terminalfilter
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -834,7 +935,7 @@ Bewusst NICHT semantisch identisch: Neuer -out darf andere Ausgänge nicht unter
 
 Das ist der zentrale Beleg für den raw-Tap vor der globalen Host-Auswahl.
 
-#### 81. Filter und JSON gleichzeitig (gleiche Auswahl)
+##### 81. Filter und JSON gleichzeitig (gleiche Auswahl)
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -843,9 +944,9 @@ Das ist der zentrale Beleg für den raw-Tap vor der globalen Host-Auswahl.
 
 Beide dekodierten Ausgänge zeigen dieselbe globale Auswahl. Wenn unterschiedliche gewünscht, zweiten tlog auf raw starten.
 
-### E. Displayserver, Aggregation und Steuerung heute
+#### E. Displayserver, Aggregation und Steuerung heute
 
-#### 82. Lokalen DS starten
+##### 82. Lokalen DS starten
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -854,7 +955,7 @@ Beide dekodierten Ausgänge zeigen dieselbe globale Auswahl. Wenn unterschiedlic
 
 DS hat kein Target--port; ein separater Server für formatierte Logzeilen. -listen ist Zukunfts-Syntax.
 
-#### 83. Lokalen DS mit festem Endpoint
+##### 83. Lokalen DS mit festem Endpoint
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -864,7 +965,7 @@ DS hat kein Target--port; ein separater Server für formatierte Logzeilen. -list
 
 Ersetzt getrennte IP/Port-Flags durch eine Endpoint-Angabe.
 
-#### 84. Eine tlog-Instanz an DS senden
+##### 84. Eine tlog-Instanz an DS senden
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -873,7 +974,7 @@ Ersetzt getrennte IP/Port-Flags durch eine Endpoint-Angabe.
 
 Heute -ds ist ein Remote-Display-Client, kein eigener DS-Filter.
 
-#### 85. Remote-DS adressieren
+##### 85. Remote-DS adressieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -882,7 +983,7 @@ Heute -ds ist ein Remote-Display-Client, kein eigener DS-Filter.
 
 DS-Endpunkt muss erreichbar sein; Sicherheitsfreigabe für fremde Netze gesondert prüfen.
 
-#### 86. Zwei Targets zusammen in einem DS anzeigen
+##### 86. Zwei Targets zusammen in einem DS anzeigen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -891,7 +992,7 @@ DS-Endpunkt muss erreichbar sein; Sicherheitsfreigabe für fremde Netze gesonder
 
 Genau ein Port pro tlog; DS summiert fertig dekodierte/formatierte Zeilen, nicht mehrere Target-Decoder in einem Prozess.
 
-#### 87. DS mit eigener Farbpallette
+##### 87. DS mit eigener Farbpallette
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -900,7 +1001,7 @@ Genau ein Port pro tlog; DS summiert fertig dekodierte/formatierte Zeilen, nicht
 
 Der DS besitzt eine Palette, aber keinen Tag-/Prioritätsfilter für Trice-Events.
 
-#### 88. DS-Ausgabe zusätzlich protokollieren
+##### 88. DS-Ausgabe zusätzlich protokollieren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -909,7 +1010,7 @@ Der DS besitzt eine Palette, aber keinen Tag-/Prioritätsfilter für Trice-Event
 
 DS-eigene Textaufzeichnung ist von Target-raw-Aufzeichnungen zu trennen.
 
-#### 89. DS gezielt herunterfahren
+##### 89. DS gezielt herunterfahren
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -918,7 +1019,7 @@ DS-eigene Textaufzeichnung ist von Target-raw-Aufzeichnungen zu trennen.
 
 Prozesssteuerung des DS ist kein -ctrl des Targets.
 
-#### 90. Tastaturkommando zum Target
+##### 90. Tastaturkommando zum Target
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -928,7 +1029,7 @@ Prozesssteuerung des DS ist kein -ctrl des Targets.
 
 Heutiger Keyboard-Pfad hängt am -ds-Modus des Loggers; neue -ctrl-Eingabe unabhängig von der Loganzeige vorsehen.
 
-#### 91. DS mit vorgefiltertem Logging
+##### 91. DS mit vorgefiltertem Logging
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -937,7 +1038,7 @@ Heutiger Keyboard-Pfad hängt am -ds-Modus des Loggers; neue -ctrl-Eingabe unabh
 
 DS selbst besitzt keine eigene -pick/-ban/-logLevel-Logik; die Filterung geschieht im Logger.
 
-#### 92. Paralleler, heute realer Datei-Fan-out
+##### 92. Paralleler, heute realer Datei-Fan-out
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -946,7 +1047,7 @@ DS selbst besitzt keine eigene -pick/-ban/-logLevel-Logik; die Filterung geschie
 
 Gleichzeitiges Lesen derselben fortgeschriebenen Datei mit unabhängigen Filtern ist bereits möglich; jeder Leser benötigt passende TIL/Framing/Keys.
 
-#### 93. Offline-Fan-out einer abgeschlossenen Aufnahme
+##### 93. Offline-Fan-out einer abgeschlossenen Aufnahme
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -955,9 +1056,9 @@ Gleichzeitiges Lesen derselben fortgeschriebenen Datei mit unabhängigen Filtern
 
 Die drei Instanzen starten getrennt; jede hat ihren eigenen Decoder und die eigene globale Filterkonfiguration.
 
-### F. Neue Anwendungsfaelle ohne heutige Spezialoption
+#### F. Neue Anwendungsfaelle ohne heutige Spezialoption
 
-#### 94. Raw-TCP-Multiclient-Fan-out
+##### 94. Raw-TCP-Multiclient-Fan-out
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -967,7 +1068,7 @@ Die drei Instanzen starten getrennt; jede hat ihren eigenen Decoder und die eige
 
 Neue Funktion. TCP-Listener mit mehreren Clients, jede Client-Queue getrennt, Daten stets vor Dekodierung.
 
-#### 95. Raw-Datei und Raw-TCP gleichzeitig
+##### 95. Raw-Datei und Raw-TCP gleichzeitig
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -976,7 +1077,7 @@ Neue Funktion. TCP-Listener mit mehreren Clients, jede Client-Queue getrennt, Da
 
 Neue -out-Routing-Variante. Auch wenn -logLevel off gesetzt ist, bleiben beide raw.
 
-#### 96. Gleichzeitige Text-, JSON- und Raw-Ausgabe
+##### 96. Gleichzeitige Text-, JSON- und Raw-Ausgabe
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -985,7 +1086,7 @@ Neue -out-Routing-Variante. Auch wenn -logLevel off gesetzt ist, bleiben beide r
 
 Text und JSON erhalten dieselbe globale Auswahl, Raw keine Hostfilter.
 
-#### 97. Zwei unabhängige TCP-Steuer-Clients am selben Target
+##### 97. Zwei unabhängige TCP-Steuer-Clients am selben Target
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -994,7 +1095,7 @@ Text und JSON erhalten dieselbe globale Auswahl, Raw keine Hostfilter.
 
 Ein einziger Listener kann viele Clients bedienen; alle Requests werden auf genau denselben Target-Schreibweg serialisiert.
 
-#### 98. Zwei verschiedene Steuereingänge für ein Target
+##### 98. Zwei verschiedene Steuereingänge für ein Target
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1003,7 +1104,7 @@ Ein einziger Listener kann viele Clients bedienen; alle Requests werden auf gena
 
 Mehrfaches -ctrl ist erlaubt; niemals mehrere Target--ports oder konkurrierende Target-Writer.
 
-#### 99. Symbolisches ABC-Injection-Kommando
+##### 99. Symbolisches ABC-Injection-Kommando
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1012,7 +1113,7 @@ Mehrfaches -ctrl ist erlaubt; niemals mehrere Target--ports oder konkurrierende 
 
 Künftiges Requestschema etwa {"op":"inject","request_id":"r1","triceC":"demo:reset"}; IDs aus TIL eindeutig auflösen.
 
-#### 100. DLT Viewer über externe Bridge
+##### 100. DLT Viewer über externe Bridge
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1021,7 +1122,7 @@ Künftiges Requestschema etwa {"op":"inject","request_id":"r1","triceC":"demo:re
 
 Bridge/Flags sind schematisch. Kein DLT in tlog oder Firmware; DLT-Control-Filter gelten nur in der Bridge.
 
-#### 101. GTKWave: VCD-Aufnahme aus Binärdatei
+##### 101. GTKWave: VCD-Aufnahme aus Binärdatei
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1031,7 +1132,7 @@ Bridge/Flags sind schematisch. Kein DLT in tlog oder Firmware; DLT-Control-Filte
 
 VCD aus typisierten Structured Fields, eindeutiger Zeitbasis; keine signals.yaml-Pflicht.
 
-#### 102. GTKWave: dauerhafte View erzeugen
+##### 102. GTKWave: dauerhafte View erzeugen
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1040,7 +1141,7 @@ VCD aus typisierten Structured Fields, eindeutiger Zeitbasis; keine signals.yaml
 
 Generator liegt ausserhalb von tlog; kein VCD beim Generate und kein automatisches Überschreiben manueller Views.
 
-#### 103. GTKWave: Live-VCD als Datei
+##### 103. GTKWave: Live-VCD als Datei
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1049,7 +1150,7 @@ Generator liegt ausserhalb von tlog; kein VCD beim Generate und kein automatisch
 
 Laufende VCD-Updates; Viewer-Liveverhalten versionsabhängig, insbesondere GTKWave 3 vs 4.
 
-#### 104. GTKWave: VCD in eine Pipe
+##### 104. GTKWave: VCD in eine Pipe
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1058,7 +1159,7 @@ Laufende VCD-Updates; Viewer-Liveverhalten versionsabhängig, insbesondere GTKWa
 
 stdout im VCD-Modus exklusiv; Diagnosen nach stderr. Verlorene Events sind als Lücken zu behandeln.
 
-#### 105. Perfetto/Chrome Trace
+##### 105. Perfetto/Chrome Trace
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1067,7 +1168,7 @@ stdout im VCD-Modus exklusiv; Diagnosen nach stderr. Verlorene Events sind als L
 
 Konverter externer Adapter; Event-, Counter- und Duration-Semantik erst aus typisierten Metadaten festlegen.
 
-#### 106. Eclipse Trace Compass / CTF
+##### 106. Eclipse Trace Compass / CTF
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1076,7 +1177,7 @@ Konverter externer Adapter; Event-, Counter- und Duration-Semantik erst aus typi
 
 CTF/Trace-Compass-Adapter kann später folgen, keine neue Spezialoption in tlog.
 
-#### 107. Serial Studio Live-Dashboard
+##### 107. Serial Studio Live-Dashboard
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1085,7 +1186,7 @@ CTF/Trace-Compass-Adapter kann später folgen, keine neue Spezialoption in tlog.
 
 Nur der Transport und ein vereinbartes numerisches Format sind erforderlich; konkrete Viewer-Konfiguration separat testen.
 
-#### 108. Node-RED als interaktive Target-Oberfläche
+##### 108. Node-RED als interaktive Target-Oberfläche
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1094,7 +1195,7 @@ Nur der Transport und ein vereinbartes numerisches Format sind erforderlich; kon
 
 Node-RED kann Status aus JSON lesen und Kommandos senden, ohne selbst UART oder Trice-Framing zu implementieren.
 
-#### 109. Grafana/Loki-Langzeitarchiv
+##### 109. Grafana/Loki-Langzeitarchiv
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1103,7 +1204,7 @@ Node-RED kann Status aus JSON lesen und Kommandos senden, ohne selbst UART oder 
 
 Externer Agent schreibt Loki-Protokoll; globale Hostfilter bleiben verbindlich.
 
-#### 110. Rerun / numerische Telemetrie
+##### 110. Rerun / numerische Telemetrie
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1112,7 +1213,7 @@ Externer Agent schreibt Loki-Protokoll; globale Hostfilter bleiben verbindlich.
 
 Rerun-Typisierung/Entitätsschema im Adapter statt in tlog festlegen.
 
-#### 111. Optionale Raw-UDP-Weitergabe
+##### 111. Optionale Raw-UDP-Weitergabe
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1121,7 +1222,7 @@ Rerun-Typisierung/Entitätsschema im Adapter statt in tlog festlegen.
 
 Nur Zukunftskandidat; Datagramme sollten vollständige Frames transportieren, IP-MTU und Verlustsemantik beachten.
 
-#### 112. Raw auf Standardausgabe / Pipe
+##### 112. Raw auf Standardausgabe / Pipe
 
 | Stand | CLI / Prozessfolge |
 |:---|:---|
@@ -1133,15 +1234,15 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 ---
 
 
-## 3. Sechs konkrete RAW-Fan-out-Szenarien: A0, A1, A2, B1, B2, C1
+### 3. Sechs konkrete RAW-Fan-out-Szenarien: A0, A1, A2, B1, B2, C1
 
-### 3.0 Testaufbau, Legende und die ausdrueckliche UDP-Namenswahl
+#### 3.0 Testaufbau, Legende und die ausdrueckliche UDP-Namenswahl
 
 **A0** ist der einzige Logger am Target (`COM7`) und ist der RAW-Sender. Auf **PC A** (`192.168.1.10`) laufen daneben **A1 und A2**, zwei voneinander unabhaengige `tlog`-Empfaenger; dies ist der **haeufigste Anwendungsfall**. Auf **PC B** (`192.168.1.20`) laufen **B1 und B2**; auf **PC C** (`192.168.1.21`) laeuft **C1**. Alle drei Rechner seien fuer die LAN-Faelle im selben IPv4-Netz `192.168.1.0/24`. Die Befehle laufen in **getrennten Prozessen/Terminals**.
 
-![Trice RAW fan-out topology (English): PC A with tlog A0, A1 and A2, plus tlog B1, B2 and C1](./05_trice_raw_fanout_A0_A1_A2.svg)
+![Trice RAW fan-out topology (English): PC A with tlog A0, A1 and A2, plus tlog B1, B2 and C1](ref/cli_raw_fanout_A0_A1_A2.svg)
 
-[Open the original SVG](./05_trice_raw_fanout_A0_A1_A2.svg) (English labels). Die gestrichelten Pfeile zeigen **moegliche** RAW-Wege; **nicht** jeder der sechs Transporte bedient alle Pfeile.
+[Open the original SVG](ref/cli_raw_fanout_A0_A1_A2.svg) (English labels). Die gestrichelten Pfeile zeigen **moegliche** RAW-Wege; **nicht** jeder der sechs Transporte bedient alle Pfeile.
 
 **Legende:** ✅ = Empfaenger erhaelt RAW-Daten bei den angegebenen Voraussetzungen; ❌ = Empfaenger bekommt mit der gezeigten Kombination **keine** Daten bzw. kann seinen Port nicht oeffnen; ⚠️ = zusaetzliche Netzwerk-/OS-/Socket-Bedingung. Ein negatives Ergebnis bedeutet **nicht**, dass ein UDP- oder TCP-Server einen Client aktiv zurueckweist. Bei UDP gibt es normalerweise gar keine Verbindung/Anmeldung, bei demselben belegten lokalen UDP-Port ggf. nur einen Bind-Fehler.
 
@@ -1155,7 +1256,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 `raw:` bezeichnet die **ungefilterten Bytes vor dem Decoder**. Die konkreten URI-Schemata sind **vorgeschlagene neue Syntax**, nicht heute implementiert. Die bekannte `-port UDP4`-/`TCP4`-Syntax bleibt parallel erhalten. Die Statusbewertungen beziehen sich immer auf **genau den einen** RAW-Ausgang in Tabellenzeile 0; weitere Ausgaenge koennten sie selbstverstaendlich aendern. Bei `-out raw` werden Trice-Hostfilter niemals angewendet.
 
-### 3.1 UDP-Unicast: A0 sendet an genau eine Ziel-IP auf PC B
+#### 3.1 UDP-Unicast: A0 sendet an genau eine Ziel-IP auf PC B
 
 | Zeile | Sender-/Empfaenger-Befehl | Ergebnis |
 |---|---|:---:|
@@ -1173,7 +1274,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Wann fuer Trice?** Ein einzelner bekannter entfernter Logger oder ein einfacher UDP-Telemetrieempfaenger. **Weniger geeignet** fuer A1 und A2 als lokale parallele Auswerter.
 
-### 3.2 UDP-Broadcast: alle interessierten Rechner im lokalen Broadcast-Bereich
+#### 3.2 UDP-Broadcast: alle interessierten Rechner im lokalen Broadcast-Bereich
 
 | Zeile | Sender-/Empfaenger-Befehl | Ergebnis |
 |---|---|:---:|
@@ -1191,7 +1292,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Wann fuer Trice?** Allenfalls LAN-Discovery oder kurze Demonstration. Dauerhaftes RAW-Broadcast ist unnoetig breit und haeufig schlechter als Multicast oder TCP-Listen.
 
-### 3.3 UDP-Multicast: mehrere Empfaenger, auch auf demselben PC
+#### 3.3 UDP-Multicast: mehrere Empfaenger, auch auf demselben PC
 
 | Zeile | Sender-/Empfaenger-Befehl | Ergebnis |
 |---|---|:---:|
@@ -1209,7 +1310,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Wann fuer Trice?** Sehr gut fuer **A1+A2+B1+B2+C1** als unabhaengige Live-Dekoder im passenden LAN, wenn man wirklich mehrere RAW-Empfaenger benoetigt. Hoeherer plattformuebergreifender Einfuehrungs- und Testaufwand als TCP-Listen.
 
-### 3.4 TCP-Listen: A0 wartet, jeder Logger verbindet sich mit A0
+#### 3.4 TCP-Listen: A0 wartet, jeder Logger verbindet sich mit A0
 
 | Zeile | Sender-/Empfaenger-Befehl | Ergebnis |
 |---|---|:---:|
@@ -1227,7 +1328,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Wann fuer Trice?** **Erste empfehlenswerte Netzwerk-Erweiterung:** haeufiger lokaler Fall A1/A2 und B/C zugleich; vorhandene `TCP4`-Empfaenger dienen direkt als Integrations- und Regressionstest.
 
-### 3.5 TCP-Connect: A0 baut die Verbindung zu einem Server auf B auf
+#### 3.5 TCP-Connect: A0 baut die Verbindung zu einem Server auf B auf
 
 | Zeile | Sender-/Empfaenger-Befehl | Ergebnis |
 |---|---|:---:|
@@ -1245,7 +1346,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Wann fuer Trice?** Bestehenden entfernten TCP-Collector anschliessen. **Nicht** die erste Wahl fuer A1/A2 als zwei lokale Logger.
 
-### 3.6 Binärdatei: RAW heute schon einmal schreiben, mehrmals lesen
+#### 3.6 Binärdatei: RAW heute schon einmal schreiben, mehrmals lesen
 
 | Zeile | Sender-/Empfaenger-Befehl | Ergebnis |
 |---|---|:---:|
@@ -1263,7 +1364,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Wann fuer Trice?** **Haeufigster Fall A1/A2: schon heute nutzbar und einfachster Referenztest.** Fuer echte Netzwerk-Live-Verteilung danach TCP-Listen; Multicast als spaetere Erweiterung.
 
-### 3.7 Schnellmatrix: Wer bekommt beim genau einen angegebenen Sender-`-out` Daten?
+#### 3.7 Schnellmatrix: Wer bekommt beim genau einen angegebenen Sender-`-out` Daten?
 
 | Ausgang von A0 | A1 (PC A) | A2 (PC A) | B1 (PC B) | B2 (PC B) | C1 (PC C) |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -1276,7 +1377,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Konkrete Entscheidung:** Zuerst **Datei-Fan-out** als unveraenderte Referenz und **RAW-TCP-Listen** als erste neue Netzwerkfunktion. Dabei kann der vorhandene `TCP4`-Client sofort als Empfaenger dienen. **UDP-Unicast** ist dann ein relativ kleiner unabhaengiger Zusatz, **UDP-Multicast** braucht zusaetzlich eine neue Receiver-Implementation samt Plattformtests. **UDP-Broadcast** und **TCP-Connect** erst bei konkretem Bedarf. Ein optionaler RAW-Ausgang auf einem **anderen seriellen Port** ist transportseitig ebenfalls denkbar, er verteilt aber nicht an zwei Prozesse auf demselben COM-Port; kein siebter Kernfall in dieser Gegenueberstellung.
 
-### 3.8 Frame-Grenzen, Fehler und ein sehr wichtiger Target-TX-Schutz
+#### 3.8 Frame-Grenzen, Fehler und ein sehr wichtiger Target-TX-Schutz
 
 - UDP-Unicast/-Broadcast/-Multicast behalten **Datagrammgrenzen**. Ein `Read()`-Chunk aus dem UART muss jedoch **nicht** mit einem Trice-Frame uebereinstimmen; bei Bedarf ganze Frames pro Datagramm sammeln, moeglichst unter der Netzwerk-MTU, ohne COBS/TCOBS-Bytes zu aendern. Paketverluste bleiben moeglich.
 - TCP garantiert innerhalb **einer laufenden Verbindung** geordnete Bytes und segmentweise Wiederholung, aber nicht, dass ein abgekoppelter oder zu langsamer Logger lueckenlos bleibt. Bei Queue-Reset/reconnect an einer gueltigen Framing-Grenze neu beginnen, soweit moeglich.
@@ -1284,9 +1385,9 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 - **Kein Network-Fan-out ist ein Steuerkanal.** Ein verbundenes A1/B1 besitzt nur einen Datenstrom. Die technisch vorhandene `TCP4.Write()`-Methode begruendet keine Berechtigung, an A0s Target zu schreiben. Fuer reale Target-Kommandos ausschließlich `-ctrl` an **A0** verwenden. Der DS hat weiterhin **kein `-ctrl`**.
 - Verlustzähler soweit messbar pro Sink/Client (`dropped_bytes`, `dropped_frames`, `queue_resets`, `write_errors`, `disconnects`), getrennt von den Nutzdaten berichten. Cycle Counter helfen bei Verlustdiagnose, nicht bei Datenrekonstruktion.
 
-## 4. Queue- und Fehlervertrag (aus dem aktualisierten Schnittstellendesign)
+### 4. Queue- und Fehlervertrag (aus dem aktualisierten Schnittstellendesign)
 
-### 4.1 Was passiert bei langsamen Empfängern?
+#### 4.1 Was passiert bei langsamen Empfängern?
 
 | Fall | Gewünschtes Verhalten | Technische Folge |
 |---|---|---|
@@ -1306,7 +1407,7 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Diagnosezaehler je Sink/Client, soweit messbar:** `dropped_bytes`, `dropped_frames`, `dropped_events`, `queue_resets`, `write_errors`, `disconnects`, `queue_high_watermark`. Warnungen bei Zustandswechseln bzw. aggregiert ausgeben, nicht ein Log pro verworfenem Byte. Diagnosen auf `stderr` oder gesondertem Kanal, niemals in `raw`/NDJSON/VCD mischen. Zusätzliche Input-Dekoder-Cycle-Fehler sind **nicht identisch** mit Output-Queue-Verlusten.
 
-### 4.2 Fehlerreihenfolge und Shutdown
+#### 4.2 Fehlerreihenfolge und Shutdown
 
 1. **Vor Verbindungsaufbau** Syntax und Kombinationen prüfen; keine versehentliche Anlage von Ziel-Dateien bei invalidem CLI.
 2. **Fehlender/ungültiger Target-Port**: kontrollierter Setup-Fehler, existierende Reconnect-Strategien nicht grundlos ändern.
@@ -1318,9 +1419,9 @@ Nur mit exklusivem stdout sinnvoll; niemals Textbanner, Debug oder Diagnosen in 
 
 **Absichtliche Grenze:** Nichtblockierende `tlog`-Sinks können nicht garantieren, dass ein Betriebssystem niemals CPU oder Kernelzeit beansprucht; garantiert werden soll, dass *das Warten auf einen Sink* nicht Teil des Target-Lesepfades ist. Tests prüfen diesen Architekturvertrag mit blockiertem Writer.
 
-## 5. Bestehender Displayserver und heutiger Binary-Fan-out
+### 5. Bestehender Displayserver und heutiger Binary-Fan-out
 
-### 5.1 DS, heute implementiert
+#### 5.1 DS, heute implementiert
 
 ```sh
 # Terminal 0: Start des Displayservers (kein -port!)
@@ -1338,7 +1439,7 @@ trice shutdown -ipa 127.0.0.1 -ipp 61497
 
 `trice ds` ist ein **Go-net/rpc-Server mit Listener**; mehrere Logger senden fertig aufbereitete Zeilen/Fragmente dorthin, `trice ds` zeigt sie farbig an und kann selbst eine Textdatei fuehren. **Kein DS-eigener `-logLevel`, `-pick`, `-ban`-Filter**. `DisplayServer.LogSetFlags` setzt nur Go-`log`-Flags, nicht Trice-Log-Auswahl. `trice ds` hat **keinen `-port`**. Die Tastaturbefehle beim Logger mit `-ds` gehen über dessen eigenes `stdin` an die beschreibbare Target-Verbindung; DS ist keine allgemeine Target-Injection-API.
 
-### 5.2 Binary-Fan-out ist schon heute möglich (ohne neue -out)
+#### 5.2 Binary-Fan-out ist schon heute möglich (ohne neue -out)
 
 ```sh
 # Writer auf dem Target-PC:
@@ -1354,7 +1455,7 @@ tlog -p FILE -args trace.bin -logFormat json
 
 Die Zukunft kann denselben Fan-out live per **Raw-TCP** ohne Dateisystemzwischenstufe bereitstellen. Weiterhin dekodiert jede nachgeschaltete Instanz eigenständig; das ist gewollt und erspart per-Ausgang-Filter im Produzenten.
 
-### 5.3 DS-Zukunft
+#### 5.3 DS-Zukunft
 
 ```sh
 # Aggregator (weiterhin eigenes Subcommand)
@@ -1367,7 +1468,7 @@ tlog -p COM4 -out 'sink=ds://127.0.0.1:61497;format=text'
 
 Der DS bleibt ein simpler Zeilen-Aggregator. Es wird **kein `-port DS`** benötigt, und `tlog` wird **kein Multi-Port-Aggregator**. Optional kann ein späterer DS auch Metadaten zusätzlich anzeigen; zur Ablösung des heutigen DS-RPC-Protokolls ist das **keine Voraussetzung**.
 
-## 6. Steuerkanäle (`-ctrl`) — ein Target, mehrere Eingänge
+### 6. Steuerkanäle (`-ctrl`) — ein Target, mehrere Eingänge
 
 Neues Zielbild:
 
@@ -1384,9 +1485,9 @@ tlog -p COM7   -ctrl stdin:   -ctrl tcp-listen://127.0.0.1:9002   -out 'sink=std
 
 ABC-Receivers können heute Target-seitig mit `trice generate -abc ...` erzeugt werden; eine **generische Host-TCP-Steuer-API ist heute noch nicht vorhanden**. Normale Trices loesen nicht automatisch Target-Aktionen aus. Schreibberechtigung ist sicherheitsrelevant: Listener standardmaessig nur `127.0.0.1`; für Remote-Clients TLS/Auth/Berechtigungen getrennt planen. `-ctrl` ist keine Fernadministration eines gesamten DS oder der Hostlog-Filter.
 
-## 7. DLT und weitere OSS-Anbindungen
+### 7. DLT und weitere OSS-Anbindungen
 
-### 7.1 DLT-Bridge bleibt extern
+#### 7.1 DLT-Bridge bleibt extern
 
 ```text
 Target -> tlog -> (gefiltertes) JSON/NDJSON -> trice-dlt-bridge -> DLT/TCP -> COVESA DLT Viewer
@@ -1410,7 +1511,7 @@ Target -> tlog -> (gefiltertes) JSON/NDJSON -> trice-dlt-bridge -> DLT/TCP -> CO
 
 Die Tags können eigenregistrierte Gewichte erhalten; Zuordnung nach **effektivem Gewicht**, nicht blind nach dem Namen. DLT v1 bietet nur vier Zeichen für APID/CTID: entweder Tags kollisionsfrei auf Context-IDs abbilden oder Module/Struktur als Context verwenden und Tags als Nutzdaten/Metadatum mitfuehren. DLT v2 mit laengeren IDs/Tags ist ein späterer Kompatibilitaetstest, **keine** vorausgesetzte Funktion. Trice-ID, Target-/Host-Zeitstempel, SL/CE-Felder und Ereignisquelle explizit abbilden; Diagnosefehler nicht als normale Applikationslogs maskieren.
 
-### 7.2 Weitere Adapter (Auswahl, keine Implementierungszusagen)
+#### 7.2 Weitere Adapter (Auswahl, keine Implementierungszusagen)
 
 | OSS-Programm | Zweck | Host-Schnittstelle / externer Adapter |
 |---|---|---|
@@ -1426,13 +1527,13 @@ Die Tags können eigenregistrierte Gewichte erhalten; Zuordnung nach **effektive
 
 **Kein** spezieller `-out dlt`, `-out perfetto`, `-out node-red`-Flag in `tlog` erforderlich. Rohes `raw` ist für andere `tlog`-Dekoder, nicht automatisch für heterogene Viewer decodierbar. Neue Formate nur auf Basis realer Daten- und Zeitsemantik freigeben.
 
-## 8. VCD/GTKWave: technischer Anschlussentwurf aus `handsoff_vcd-gtkw_v3.md`
+### 8. VCD/GTKWave: technischer Anschlussentwurf aus `handsoff_vcd-gtkw_v3.md`
 
-### 8.1 Rolle der Komponenten
+#### 8.1 Rolle der Komponenten
 
 `trice generate -gtkw=generated/session.gtkw -til til.json` ist ein **einmaliger View-Generator**, der aus TIL nur die `.gtkw` erzeugt; **keine** VCD, **keine** Veraenderung von Firmware, Sources oder TIL. `trice log ... -out vcd:<Datei|->` ist ein separater Writer für **endliche** (`FILEBUFFER`) wie **fortlaufende** (COM/RTT/TCP) Eingaben. Beide benutzen denselben TIL-Snapshot/kanonischen Namensgenerator. `log` darf eine vom Nutzer bearbeitete `.gtkw` niemals bei jedem Lauf neu erstellen oder überschreiben. **Keine** Pflicht-`signals.yaml`, kein `-vcdConfig`, keine neuen Target-Makros/Wire-Aenderungen. Das Viewer-4-Format `.gwprj` ist kein MVP-Ziel.
 
-### 8.2 Feldidentitaet und Typvereinigung
+#### 8.2 Feldidentitaet und Typvereinigung
 
 **Kanonische Structured-Logging-Feldnamen sind die Signalidentitaet, nie ID, Tag, C-Typ oder Aufrufstelle.** `TRice8("info:{x:%u}", u8)` plus `TRice32("wrn:{x:%d}", i32)` plus `TRice32("dbg:{x:%.3f}", aFloat(xf))` erzeugen **ein** `x`-Signal. Jede Trice-ID kann 0 bis mehrere Felder enthalten; mehrere IDs dürfen dasselbe Feld aktualisieren. `motor.rpm` und `rpm` bleiben verschieden; Punkt-Hierarchien müssen in VCD und `.gtkw` **identisch** gemappt werden.
 
@@ -1440,13 +1541,13 @@ Vereinigung **vor** `$enddefinitions`, aus *allen* geeigneten TIL-Quellschemas: 
 
 Das V3-Beispiel enthaelt **14** Felder: `axis.position_steps`, `ctrl.cycle`, `ctrl.demand`, `ctrl.fault_flags`, `ctrl.mode`, `imu.ax_g`, `imu.ay_g`, `imu.az_g`, `irq.TIM2_active`, `motor.rpm`, `power.current_mA`, `power.supply_mV`, `sensor.temperature_c`, `x`. `x` ist trotz drei ID-/Typquellen **ein** Signal. `irq.TIM2_active` besteht aus expliziten 0/1-Events; Freitext `IRQ enter/exit` wird nicht automatisch gemappt. Der Boot-Record ohne Felder erzeugt kein Signal, darf aber die Zeitnull definieren.
 
-### 8.3 Zeitbasis und Recordauswahl
+#### 8.3 Zeitbasis und Recordauswahl
 
 Target-Timestamps sind keine UTC-Zeit und `TRice`-Stampbreite kein Tickfrequenz-Nachweis. Eine explizite Quelle wie `-vcdTickHz 1000000` ist im MVP plausibel; später kann der vorhandene Timestamp-Expression-Mechanismus mit genutzt werden. VCD-Zeitnull: **erster erfolgreich dekodierter gestempelter Record**, auch ohne Structured Field. Counter-/Wrap-Zustand *vor globaler Logauswahl* beobachten, damit wegselektierte Records nicht Wrap-Erkennung oder Zeitursprung verschlechtern. 32-Bit-Upcounter und eindeutig erkennbare `2^32`-Wraps zuerst; ungeloeste Resets, nichtmonotone Stamps und fehlende Timestamps **diagnostizieren, nicht erfinden**. `ts16`/`ts32`-Mischung nur bei definierter gemeinsamer Basis; Downcounter/Expressions später. Integer-/rationale Rundung für VCD-Ticks bevorzugen, ggf. Quantisierung offenlegen.
 
 **Abgleich mit der globalen Filterregel:** `-pick motor` selektiert im gesamten Logger die Records. Der VCD-Sink greift daraus geeignete benannte Felder ab; er darf weder eine eigene allgemeine Hostfilterstufe einfuehren noch andere -out-Pfade unterdrücken. Das erzeugte GTKWave-View kann alle möglichen TIL-Felder umfassen, auch wenn eine einzelne Capture einige davon nie aktualisiert. Historische/stale Eintraege in TIL sind möglich; Auswahl nach tatsaechlicher Capture waere ein optionaler späterer Generator-Modus, keine neue Pflichtkonfigurationsdatei.
 
-### 8.4 File, Pipe, Live und Formatvertragsgrenzen
+#### 8.4 File, Pipe, Live und Formatvertragsgrenzen
 
 ```sh
 # Vorschlag; noch nicht implementiert
@@ -1461,13 +1562,13 @@ VCD-Header vollständig **vor** Samples schreiben; bei Live-Streams nachliefern 
 
 **Sonderfall Queue-Clear bei VCD:** Ein VCD-Stream kann nach verlorenen Updates syntaktisch lesbar bleiben, aber zeitliche Zustandsübergaenge verpassen; für Datei und Pipe **Lücken explizit diagnostizieren**. Eine *vollständig* ununterbrochene VCD-Aufzeichnung ist wegen des festgelegten Nichtblockier-Defaults nicht versprochen. Für unverzichtbare Nachvollziehbarkeit zusätzlich eine Rohdatenerfassung am Target/Transport erwägen; auch die ist nicht automatisch verlustfrei.
 
-### 8.5 Hardwarefreies Demo- und Testinventar
+#### 8.5 Hardwarefreies Demo- und Testinventar
 
 `examples/VCD/` mit `main.c`, `triceConfig.h`, `til.json`, `README.md`, `run.sh`, `expected/`, `generated/session.gtkw`, beim Replay erzeugter `session.vcd`. Reale PC-Trice-Binaerrecords mit Bind/Insert, **keine** frei erfundenen produktiven IDs. Teste Records mit **0/1/2/3/4** benannten Feldern, verschiedene Updatefrequenzen, einen IRQ-Zustand 0/1, `x` aus uint8/int32/float32, mehrere Captures bei unveränderter manuell bearbeiteter `.gtkw`, endliche und Live-Ausgabe, File und Pipe, Timestamp-Wrap und nichtmonotone Daten, stdout-Reinheit, stale TIL-Schemas, Speicherverbrauch O(Signale) statt O(Recordzahl). Validieren, dass es in `generate` keinen Konflikt mit vorhandenen `-abc`, `-logC`, `-onelineJSON`, `-bindReport`, `-colors` gibt. Alle Regressionstests für `log`, `-vis`, Structured Logging, `bind/insert/clean` erhalten.
 
 **Bewusst nicht jetzt:** `.gwprj`, FST, eigener GTKWave-Viewer, frei textbasiertes Enter/Exit-Mapping, automatische GUI-Prozesssteuerung, neue Firmware-Makros, Multi-Target, zusätzliche `signals.yaml`-Pflicht.
 
-## 9. Bifurkations- / ABC-Demo als späterer Integrationstest
+### 9. Bifurkations- / ABC-Demo als späterer Integrationstest
 
 Die alten CLI-/ScratchPad-Handoffs beschreiben eine **Bifurkationsdemo**: STM32G0B1 (16 MHz), logistische Abbildung `x[n+1] = r*x[n]*(1-x[n])`, `r` zwischen 3 und 4, 101 Parameterwerte bei `0.01` Schritt, eigener Zustand je `r` (101 x 4 Byte = 404 Byte), 100 ms pro `r`, nominal 1000 Messpunkte/s und ein Lauf von ca. 10,1 s. Ein möglicher Startwert ist `x0 = 0.314159265`; Ein- und Ausschwingphasen und Numerik (32-Bit-Festkomma mit 64-Bit-Zwischenprodukten) prüfen. Die Datenrate hängt von Recordbreite und Framing ab; vorgeschlagene UART-Baudraten sind 230400/460800, kein garantierter Durchsatz. Die bestehende LabPlot-Demo mit 50 Samples/s und 500 Zeilen ist **nicht** dieser Lastfall.
 
@@ -1475,7 +1576,7 @@ Die GUI-Idee ist eine kleine Go-App mit eingebettetem HTML/JS: Center-Slider, lo
 
 Aus alten ScratchPad-Randnotizen **nicht** als sofortige Schnittstellenaufgaben werten: `examples/TriceABC`-Skripte/README verständlicher machen, `trice-fields` und generierte Dateien auffindbar machen, `-sl`/`-ce`-Beispiele erweitern, laengenreiche RM-Demos kuerzen, ältere 'MVP'-Dokumentnamen prüfen, Feature-Teaser pflegen. Historische Testzeiten Win ca. 11770 s / Mac ca. 4400 s **nicht ohne erneute Messung als aktuell verwenden**. Der `third_party`-README-Linkcheck-Auftrag **N04 ist seit 05.11.2026 entfallen**; keinen neuen Linkcheck dafür einplanen.
 
-## 10. Migration: neue Wege parallel zur alten CLI
+### 10. Migration: neue Wege parallel zur alten CLI
 
 **Grundsatz:** Alle heutigen Switches bleiben anfangs weiter implementiert und dokumentiert. Zuerst neue Ausgabepfade **parallel** einführen, mit denselben Input- und Filtereinstellungen beweisen, dass Legacy-Beispiele weiter funktionieren. Erst bei dokumentierter Ersetzung und ausreichender Nutzungs-/Versionsfrist eine Warnung und später eine Entfernung. `deprecated` ist ein **Prozess**, keine sofortige Aenderung des Defaultverhaltens.
 
@@ -1513,14 +1614,14 @@ Das Ergaenzen von `-port udp-multicast://...` oder `tcp-listen://...` ist eine *
 
 **Warn- und Entfernungsfolge:** (1) Ersatz implementiert und Tests grün; (2) dokumentierte, funktional aequivalente Beispielkommandos; (3) optionale Hinweise auf neue Syntax ohne warn-spam; (4) formales deprecated ab angekuendigter Version; (5) Entfernung nur in einer späteren, bewusst geplanter Breaking-Version. Keine Termine oder Versionen jetzt erraten. Release Notes, Helptext, Shell Completion, Demos, CI und Windows/macOS/Linux vor jeder Stufe prüfen.
 
-## 12. Quellen und Geltungsbereich
+### 12. Quellen und Geltungsbereich
 
-### Primärquellen auf `wip` (17.11.2026)
+#### Primärquellen auf `wip` (17.11.2026)
 
-- [`handsoff_vcd-gtkw_v3.md`](06_handsoff_vcd-gtkw_v3.md): VCD/GTKWave-Signalidentitaet, Zeitbasis, Demo, Tests.
-- [`handsoff_MCU-Simulation.md`](12_handsoff_MCU-Simulation.md), [logger-benchmarks](https://github.com/rokath/logger-benchmarks), [`handsoff_publications.md`](04_handsoff_publications.md), [`Test_Optimization_Plan.md`](14_Test_Optimization_Plan.md): gesichtet, thematisch getrennt.
+- [`optional-VCD-GTKWave.md`](optional-VCD-GTKWave.md): VCD/GTKWave-Signalidentitaet, Zeitbasis, Demo, Tests.
+- [`optional-MCU-simulation.md`](optional-MCU-simulation.md), [logger-benchmarks](https://github.com/rokath/logger-benchmarks), [`optional-publications.md`](optional-publications.md), [`optional-test-runtime.md`](optional-test-runtime.md): gesichtet, thematisch getrennt.
 
-### Ist-Verifikation aus CLI und Code
+#### Ist-Verifikation aus CLI und Code
 
 - [`docs/ref/trice-help-all.txt`](https://github.com/rokath/trice/blob/wip/docs/ref/trice-help-all.txt), [`internal/args/init.go`](https://github.com/rokath/trice/blob/wip/internal/args/init.go) — CLI-Optionen, Aliase, Defaults.
 - [`internal/args/handler.go`](https://github.com/rokath/trice/blob/wip/internal/args/handler.go), [`internal/receiver/receiver.go`](https://github.com/rokath/trice/blob/wip/internal/receiver/receiver.go), [`internal/translator/translator.go`](https://github.com/rokath/trice/blob/wip/internal/translator/translator.go) — Input, Raw-Capture, Decoding, Filterfolge.
@@ -1528,7 +1629,7 @@ Das Ergaenzen von `-port udp-multicast://...` oder `tcp-listen://...` ist eine *
 - [`internal/emitter/server.go`](https://github.com/rokath/trice/blob/wip/internal/emitter/server.go), [`internal/emitter/remoteDisplay.go`](https://github.com/rokath/trice/blob/wip/internal/emitter/remoteDisplay.go) — DS-Server und Logger-RPC-Client.
 - [`docs/rm/cli.md`](https://github.com/rokath/trice/blob/wip/docs/rm/cli.md), [`docs/rm/visualization.md`](https://github.com/rokath/trice/blob/wip/docs/rm/visualization.md), [`docs/rm/structured_logging.md`](https://github.com/rokath/trice/blob/wip/docs/rm/structured_logging.md) — dokumentierte Verwendung.
 
-## 13. Arbeitsplanentwurf — kleine, testbare Arbeitspakete
+### 13. Arbeitsplanentwurf — kleine, testbare Arbeitspakete
 
 Jedes Paket ist **ein eigenständiger, kleiner PR** mit klarer Definition of Done, reproduzierbarem lokalem Test, plattformneutralen Testfixtures und ohne den Zwang, gleichzeitig DLT/VCD/Control fertigzustellen. Die Schritte bauen aufeinander auf, können nach bestandener Stufe beendet oder umgeordnet werden. Kein vorzeitiger Grossumbau.
 
@@ -1559,7 +1660,7 @@ Jedes Paket ist **ein eigenständiger, kleiner PR** mit klarer Definition of Don
 | **16** | Optional Perfetto/Node-RED/Trace-Compass-Adapter, nach realem Bedarf | Echte Beispiel-Datei/Viewer, reproduzierbarer Roundtrip, keine proprietaere tlog-Sink-Kopplung |
 | **17** | Dokumentation, Migrationshilfen, Deprecation-Entscheidung **separat** | Legacy-Kommandos unverändert bis zur angekuendigten Versionsgrenze, Beispiele, Hilfe, Release Notes, Win/Linux/macOS-Smoketests |
 
-### 13.1 Kleinste Testmatrix pro Ausgabe
+#### 13.1 Kleinste Testmatrix pro Ausgabe
 
 - **Rohdaten:** vor Hostfilter, mit `-logLevel off`, Byteidentitaet ohne Overflow, bei Overflow `clear-queue`, bei COBS/TCOBS erneute gültige Framegrenze, Cycle-Verlustbericht soweit möglich.
 - **Dekodiert:** eine gemeinsame globale Auswahl für Text/JSON/KV/Vis/VCD/DS. Bei `-pick err` nie über den zweiten -out Debug-Events zurueckbekommen. Legacy -vis-`log=drop` bleibt eigenständig vorhanden.
@@ -1568,7 +1669,7 @@ Jedes Paket ist **ein eigenständiger, kleiner PR** mit klarer Definition of Don
 - **Sicherheit:** Listener nur lokal, keine unerwarteten offenen Ports; Schreibberechtigungen sind auf das eine Target beschraenkt.
 - **Ressourcen:** definierte Speichergrenzen pro Sink/Client auch bei 1000+ Ereignissen/s, möglichst ohne echte Hardware im CI; reale UART/RTT-Smokes optional separat dokumentieren.
 
-### 13.2 Offene Entscheidungen fuer ein kleines v1-Designreview
+#### 13.2 Offene Entscheidungen fuer ein kleines v1-Designreview
 
 1. Exakte URI/Optionsgrammatik und Shell-Escaping; `-out vcd:file` vs `-out sink=file:...;format=vcd`.
 2. Default-`stdout`, `-out` mit `-logFormat`/`-logfile` gleichzeitig, Dopplungen, Dateimodi/Headers.

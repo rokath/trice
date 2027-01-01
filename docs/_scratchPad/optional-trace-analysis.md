@@ -1,16 +1,59 @@
-# Handoff — Bero Brekalo's ideas and their relevance to Trice
+# Optionale Ideen: Trace-Analyse
+
+**Stand:** 2027-01-01 · **Status:** Ideensammlung, kein Umsetzungsauftrag.
+
+**Idee:** Aufgezeichnete Trice-Logs gezielt auswerten: gute und fehlerhafte Läufe vergleichen, Laufzeiten zwischen zwei Events statistisch auswerten und Ausreißer erklären, mögliche Aufrufpfade zu einem Event bestimmen, Analyse-Einstellungen mit Kollegen teilen. Die Ideen stammen aus dem Austausch mit Bero Brekalo (Dezember 2026), der solche Werkzeuge für eigene Trace-Systeme nutzt.
+
+**Nutzen:** Fehler in langen Mitschnitten schneller finden, vor allem bei Timing- und Interrupt-Problemen.
+
+## Abhängigkeiten
+
+Braucht                                       | Warum
+--------------------------------------------- | -----------------------------------------------
+NDJSON, Structured Logging                    | vorhanden; maschinenlesbare Eingabe für Skripte
+[TEO](optional-TEO.md)                        | Host Breakpoints als interaktiver Einstieg
+[TEE/TEM](optional-TEE-TEM-implementation.md) | fremde Messdaten neben den Trice-Events
+
+## Bewertung
+
+Idee                                            | Vorschlag
+----------------------------------------------- | ----------------------------------------------------------------------------------------------------------
+Mitschnitte wiedergeben                         | vorhanden: `-binaryLogfile`, `-p FILEBUFFER`; Mitschnitt mit Firmware, TIL/LI und Tool-Version archivieren
+Breakpoints im Mitschnitt                       | in [TEO](optional-TEO.md) als Host Breakpoints
+Gute und fehlerhafte Läufe vergleichen          | fallbezogen per Skript oder KI auf NDJSON; eigenes Werkzeug erst bei wiederkehrendem Bedarf
+Profiling, Ausreißer erklären                   | per Skript oder KI auf Stamps und Feldern; `unwrap()`/`delta()` sind vorhanden
+Aufrufbaum per ELF/DWARF                        | liefert nur Kandidatenpfade; extern analysieren
+Teilbare Analyse-Einstellungen                  | erst bei konkretem Bedarf; bis dahin Skripte und Befehlszeilen im Repo
+Szenario auf dem Target reproduzieren           | anwendungsspezifisch; ABC und [MCU-Simulation](optional-MCU-simulation.md) sind Bausteine
+Instrumentierung ohne Quelländerung             | andere Architektur als Trice-Makros mit Bind; nicht geplant
+Records nach Interrupt-Unterbrechung reparieren | nicht geplant; Trice erkennt Verluste per Cycle Counter
+
+## Offene Entscheidungen
+
+1. Gibt es einen wiederkehrenden Analysefall, der ein eigenes Werkzeug rechtfertigt, z. B. einen Trace-Vergleich in der CI?
+2. Bero antworten und zu GitHub Discussions einladen (Antwortvorschlag im Anhang).
+
+## Nächste Schritte
+
+Keine, solange kein konkreter Bedarf besteht. Bei Bedarf: einen echten Mitschnitt nehmen und die Analyse zuerst als Skript über NDJSON umsetzen.
+
+Anhang: Handoff zu Bero Brekalos Ideen mit seinen Originalkommentaren.
+
+---
+
+## Anhang: Handoff — Bero Brekalo's ideas and their relevance to Trice
 
 **Status:** Discussion / design reference, not an implementation mandate  
 **Date:** 2026-12-04  
 **Context:** LinkedIn exchange with Bero Brekalo about embedded tracing, trace replay and execution analysis.
 
-## Purpose and outcome
+### Purpose and outcome
 
 Preserve Bero's contributions, assess them against the existing Trice implementation and the `wip` scratchpad plans, and document the resulting design considerations. The original comments are included verbatim in the appendix. The rest of this document distinguishes Bero's reported approach from possible Trice adaptations and the conclusions of the subsequent discussion.
 
 Bero's practical experience and independent approach have already influenced the Trice roadmap, particularly Host Breakpoints and external binary data integration. Most of the other underlying concepts are already supported by Trice, planned, or can be handled by external analysis tools and AI-assisted workflows. No fundamental architectural change or additional Trice analysis application is currently justified by this exchange alone.
 
-## Existing architecture and terminology
+### Existing architecture and terminology
 
 - **Trice Target Library:** efficient generation of binary Trice Events on embedded targets.
 - **tlog / trice log:** receive, decode and format Trice Events.
@@ -22,41 +65,41 @@ Bero's practical experience and independent approach have already influenced the
 
 TEE is an encoder, not an execution or analysis engine. TEE can be used without TEM; TEM can merge native Trice streams without TEE. The current design principles are lightweight targets, independent host components, existing protocol compatibility, bounded buffering, no target halt caused by host processing, and simplicity over universality.
 
-## Binary recording and interactive trace replay
+### Binary recording and interactive trace replay
 
 Bero predominantly works with binary captures, rather than human-readable files. His Eclipse integration (a VS Code version is being worked on) allows a user to place breakpoints in a recording, navigate forward or backward through recorded tracepoints, skip uninteresting points, and apply filters. This is navigation through observed events, not reverse execution of the target or reconstruction of every machine state.
 
 **Trice:** `-binaryLogfile` (`-blf`) and `FILEBUFFER` already support recording and offline decoding. Structured Logging additionally provides machine-readable events. TEO provides a natural interface for interactive investigation. Binary files should remain the authoritative capture where possible; decoded text, NDJSON, KV and CSV are derived views.
 
-![Binary trace archive and derived views](bb_binary_trace_archive.svg)
+![Binary trace archive and derived views](ref/trace_binary_archive.svg)
 
-### Archive reproducibility
+#### Archive reproducibility
 
 Keep captures with matching `til.json`, `li.json`, firmware/build or Git revision and host-tool version. The current CLI help already recommends archiving firmware, TIL/LI and host-tool version together. Where relevant also preserve decoder/framing/encryption/byte-order settings, timestamp units or frequency, ELF/DWARF, source revision, source identification and clock mapping. A manifest or packaging convenience could help, but no new archive tool or format is required at present. The original binary capture and the matching metadata must not be silently replaced by the latest TIL/LI.
 
-## Host Breakpoints
+### Host Breakpoints
 
 Bero's trace breakpoints motivated the planned TEO Host Breakpoint concept. An event matching a breakpoint halts automatic navigation in the relevant view, not the embedded application. Incoming events continue to be recorded or buffered within available capacity. Other views may continue independently.
 
-![Host Breakpoints without stopping the target](bb_host_breakpoints.svg)
+![Host Breakpoints without stopping the target](ref/trace_host_breakpoints.svg)
 
 The `wip` handoff already covers basic ID-based breakpoints, enable/disable, removal, continue, and jumping to previous/next breakpoints. Conditional breakpoints are a future option. Examples include an ID, a tag or log level, a message substring, and a typed payload threshold. Further possible predicates include event sequences, counts and timing constraints, if a concrete use case warrants them. A condition language and handling of missing fields would need separate specification. No unbounded buffer or loss-free capture guarantee is implied.
 
-## Comparison of good and failing execution traces
+### Comparison of good and failing execution traces
 
 Bero reports that his tool can scan one or more complete traces and identify differences between successful and failing iterations. He pays special attention to preemptions, including RTOS/Linux scheduling and traced interrupts. The exact algorithm is not described in the comments.
 
-![Illustrative trace divergence](bb_trace_diff.svg)
+![Illustrative trace divergence](ref/trace_diff.svg)
 
 Potential analysis dimensions: event IDs and order, named field values, missing/additional events, durations and time offsets, repeated sequences, task or interrupt context. A naive line-by-line comparison can be misleading in concurrent or variable-timing systems. Alignment should account for allowed deviations, context switches, capture loss and build-dependent IDs. A previously suggested `trice diff good.bin failed.bin` is only an illustrative idea, not an existing command or a recommended implementation commitment.
 
 **Conclusion:** Trice's structured records are already suitable input for external comparison. An AI agent can generate a small case-specific analysis program, align traces, calculate differences and present evidence. A dedicated reusable comparator is justified only by repeated workflows, reproducibility or CI needs, not by this discussion alone.
 
-## Profiling and deviation analysis
+### Profiling and deviation analysis
 
 Bero describes a separate profiling tool. Timestamp-enabled tracepoints are selected as measurement boundaries after capture; the tool reports statistics and can relate unusual times to intervening recorded events such as interrupts, waiting for external events or timeouts. He mentions high-resolution timers (e.g. SysTick on ARM). The timer's actual resolution, direction, wrap and conversion depend on the target configuration.
 
-![Example of a long measured interval](bb_profiling.svg)
+![Example of a long measured interval](ref/trace_profiling.svg)
 
 Possible metrics include sample count, minimum, median, mean, P99 and maximum. START/END pairing must account for repeated, nested or concurrent executions; missing records, clock wrap, unmatched boundaries and inconsistent time bases must be handled explicitly. Correlation with an interrupt or timeout is not by itself proof of causation. The examples below are illustrative, not measurements from Trice or Bero:
 
@@ -73,17 +116,15 @@ Possible metrics include sample count, minimum, median, mean, P99 and maximum. S
 
 **Conclusion:** AI-assisted analysis of selected captures can calculate these statistics and correlate outliers with relevant events. There is no immediate reason to implement a dedicated profiler inside Trice.
 
-## External measurement and protocol data integration
+### External measurement and protocol data integration
 
-Bero describes preprocessors for Wireshark packet payloads (Ethernet, USB, etc.) and for logic state analyzer or Tektronix MSO recordings, including analog/digital measurements. His motor-driver example is correlating observed current spikes or stall detection with software behavior. The merged data is presented as if the target had traced the packet itself.
+Bero describes preprocessors for Wireshark packet payloads (Ethernet, USB, etc.) and for logic state analyzer or Tektronix MSO recordings. His motor-driver example is correlating observed current spikes or stall detection with software behavior. The merged data is presented as if the target had traced the packet itself.
 
-This concept directly inspired the proposed TEE and TEM extensions. TEE maps external binary input to existing Trice Events; possible inputs are PCAP, CAN, binary measurement data and proprietary protocols. Input format descriptions, event mapping and Trice ID assignments can be configured independently. TEM merges complete binary events while preserving the order within each source. Independent port settings for framing, encryption and byte order are later options. Source identification can initially be based on disjoint ID ranges; explicit metadata is a future possibility. The TEM design also proposes per-input cycle-counter validation and a new output cycle counter.
+This idea is worked out as TEE and TEM in [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md).
 
-![External data integration and event correlation](bb_event_correlation.svg)
+![External data integration and event correlation](ref/trace_event_correlation.svg)
 
-The current TEM proposal orders events by availability, **not by a globally synchronized event time**. Cross-source chronological reconstruction would require known clock domains, offset/drift estimates or shared synchronization events, timestamp normalization and an explicit ordering/uncertainty policy. It is not equivalent to the arrival order at the host. This is a possible further design topic, rather than a necessary TEM v1 feature. For offline analysis, an external script or AI agent can perform such correlation if the necessary information has been captured.
-
-## Shareable analysis configurations
+### Shareable analysis configurations
 
 Bero separates tracepoint definitions (XML) from execution-control definitions (XML). The latter contain filters and breakpoints and can be versioned and exchanged with colleagues. Several investigators can work on the same captured data and retain distinct analysis configurations.
 
@@ -104,15 +145,15 @@ measurements:
 
 This is illustrative YAML, not an existing Trice file format. Reusable analysis recipes can also be maintained as ordinary Markdown, scripts, command lines or AI prompts in the project repository. TEE configuration files describe encoding/mapping, not the execution of analysis recipes. No requirement for a new common analysis configuration format follows from the discussion.
 
-## Reverse Call Tree
+### Reverse Call Tree
 
 Bero reports that reaching a breakpoint triggers construction of a reverse call tree using ELF/DWARF information. The comments do not specify whether this is a static candidate graph, a reconstructed dynamic path, or a hybrid.
 
-![Illustrative candidate call path](bb_reverse_call_tree.svg)
+![Illustrative candidate call path](ref/trace_reverse_call_tree.svg)
 
 Source code, ELF/DWARF and recorded file/line/ID information can identify call sites and candidate paths. They cannot in general establish the actual dynamic call history in the presence of indirect calls, recursion, interrupts, task switches or optimization. Additional observed context (e.g. function entry/exit, task IDs, interrupt events, stack snapshots) may be required. AI can use the available evidence and generate targeted scripts to reconstruct candidate paths, explicitly distinguishing hypotheses from observed execution. No new Trice call-tree tool is currently required.
 
-## Reproducible target execution
+### Reproducible target execution
 
 Bero distinguishes analysis of a recorded trace from executing a prepared scenario on a target. To reproduce a scenario, event timing must be definable relative to application-generated events, events generated by the other side, and specific interrupts. He explicitly states that he has no automated process for this yet. He tests reproducibility before handing over a target executable.
 
@@ -125,31 +166,31 @@ Bero distinguishes analysis of a recorded trace from executing a prepared scenar
 
 TriceABC provides a related mechanism: incoming binary records can trigger selected application handlers. Existing host-side ABC tests and BcSim demonstrate binary transport and dispatch; the BcSim documentation explicitly says newly joining participants do not replay previous traffic. MCU simulation with LabWired is also already considered in the scratchpad. None of these by itself guarantees deterministic replay of arbitrary firmware. A complete timing-controlled scenario may require input capture, synchronization, scheduler/interrupt control or simulation and application-specific instrumentation. This is a potential use case for ABC, not a new core requirement.
 
-## Instrumentation without modifying customer source code
+### Instrumentation without modifying customer source code
 
 Bero works primarily on customer code and keeps the original files unchanged. His Eclipse plugin displays tracepoint markers, stores trace definitions and administrative build/transport settings in XML, generates instrumented source files, and can generate clean sources and XML from instrumented sources. Multiple tracepoint sets can coexist; separate execution-control files allow different developers to analyze the same captures. Source version information can refer to Git or ClearCase. A separate merge tool carries tracepoint definitions forward when customer sources change.
 
 Trice takes a different approach through explicit trace macros and Bind/Insert/Clean workflows. External instrumentation definitions could be useful for specific customer constraints but introduce source mapping, generated-source management and merge complexity. There is currently no reason to adopt this alternative instrumentation architecture.
 
-## Trace integrity and interrupt preemption
+### Trace integrity and interrupt preemption
 
 Bero avoids target locking to limit effects on real-time behavior. A separate tool scans captures for interrupted record writes and attempts to restore record integrity. It uses ELF information to identify functions reachable from interrupt handlers and the trace IDs they may emit. It also flags trace-buffer overflow. The discussion does not establish that arbitrary damaged or missing data can be uniquely recovered; atomic instruction availability and implementation are platform-dependent.
 
 Trice should retain its existing approach to consistent target-side record generation, framing, diagnostics and cycle-counter-based loss detection, subject to the selected target configuration. Detecting loss and recovering synchronization is different from reconstructing missing data. No post-hoc record-repair tool is currently recommended. Existing and future bounded host queues must report or account for loss rather than halt target execution.
 
-## AI-assisted analysis rather than new tools
+### AI-assisted analysis rather than new tools
 
 A central conclusion of the follow-up discussion is that the remaining analysis features do not necessarily need new dedicated tools. Trice already produces suitable machine-readable input. For case-specific offline work, an AI agent can inspect captures, relevant code and build metadata, generate and execute analysis scripts, and present results with supporting event evidence.
 
 The three main candidate analyses are intelligent Trace Diff, profiling/outlier correlation and candidate reverse call trees. External clock correlation, analysis recipes and archive packaging are also possible without changes to the Trice core. AI does not remove the need for relevant instrumentation, valid metadata or reliable clocks, and cannot reconstruct unobserved states uniquely. For large captures, use programmatic processing rather than expecting an entire trace to fit in a model context. For repeatable CI, formal acceptance tests or recurring analysis, retain validated scripts and explicit assertions; do not make probabilistic AI judgments the sole test oracle.
 
-## Assessment against current `wip` plans
+### Assessment against current `wip` plans
 
 | Topic | Existing or planned | Result of this discussion |
 | --- | --- | --- |
 | Binary recording and replay | `-binaryLogfile`, `FILEBUFFER` | Use existing capabilities |
 | Host Breakpoints | TEO handoff, conditional predicates later | Already inspired by Bero |
-| External data | TEE/TEM | Already inspired by Bero |
+| External data | TEE/TEM | Already inspired by Bero; see [optional-TEE-TEM-implementation.md](optional-TEE-TEM-implementation.md) |
 | Measurement and visualization | Timestamp expressions, Structured Logging, `-vis`, VCD/adapters planned | Use existing data and external analysis |
 | Trace comparison | Machine-readable event data | Case-specific AI/scripts first |
 | Reverse call tree | ID/location data; source and optional ELF | Candidate paths via external analysis |
@@ -162,7 +203,7 @@ The three main candidate analyses are intelligent Trace Diff, profiling/outlier 
 
 Earlier brainstorming suggested a staged roadmap (TEO foundations, trace analytics, event correlation, reproducible execution). The later code/document review and AI discussion supersede that suggestion as a development plan: keep already planned features, and treat specialized analysis as optional external workflows unless concrete demand demonstrates a gap. There is no essential new architectural idea requiring further Trice implementation at present.
 
-## Collaboration
+### Collaboration
 
 Bero offered direct email contact and a call. There is no current need for private discussion, but his original thinking and practical expertise should be explicitly acknowledged. GitHub Discussions is a more open and durable venue than LinkedIn for technical exchanges. Invite further suggestions or involvement without assuming that Bero wants to contribute code. His comments describe an Eclipse plugin/drop-in, a VS Code version in progress, and several separate tools; they do not establish whether those tools are open source or available for inspection.
 
@@ -176,25 +217,25 @@ Suggested public reply (latest concise version):
 
 If further discussion becomes useful, ask about trace alignment algorithms, handling of interrupts/scheduling, the exact nature of the reverse call tree, clock correlation and the availability of the tools. These are optional discussion topics, not outstanding implementation tasks.
 
-## References and review scope
+### References and review scope
 
 The comparison is based on the `wip` branch inspected on 2026-12-04, including targeted reads of the following files. It is not a full code audit, a test run or a claim that every possible feature is absent elsewhere in the repository.
 
-- [Scratchpad directory](../../handsoff_v0.md)
-- [Host Breakpoints, TEE and TEM](../10_handsoff_teo_tee_tem_v2.md)
-- [TEO specification draft](../09_teo_spec_draft_v2/handsoff_TEO_v2.md)
-- [Interfaces handoff](../05_handsoff_interfaces_v1.md)
-- [VCD/GTKWave](../06_handsoff_vcd-gtkw_v3.md)
-- [MCU simulation](../12_handsoff_MCU-Simulation.md)
+- [Idea pool](README.md)
+- [TEE and TEM](optional-TEE-TEM-implementation.md)
+- [TEO](optional-TEO.md)
+- [Optional CLI interfaces](optional-CLI-interfaces.md)
+- [VCD/GTKWave](optional-VCD-GTKWave.md)
+- [MCU simulation](optional-MCU-simulation.md)
 - [CLI implementation](https://github.com/rokath/trice/blob/wip/internal/args/init.go)
 - [Structured Logging](https://github.com/rokath/trice/blob/wip/docs/rm/structured_logging.md)
 - [Structured event translation](https://github.com/rokath/trice/blob/wip/internal/translator/structured.go)
 - [ABC](https://github.com/rokath/trice/blob/wip/docs/rm/abc_asynchronous_broadcast_commands.md)
 - [Visualization](https://github.com/rokath/trice/blob/wip/docs/rm/visualization.md)
 
-## Appendix — Bero's original comments
+### Appendix — Bero's original comments
 
-The following text is copied unchanged from `Bero_1-7.md`, the earlier transcription of the six screenshots containing seven comments. The transcription removed screen-width wrapping; spelling and grammar were intentionally not corrected. The original contact offer is retained for completeness; review it before public redistribution.
+Bero's seven comments, transcribed from six screenshots. Screen-width wrapping is not kept, spelling and grammar are not corrected, and the private contact address at the end of the last comment is omitted.
 
 Thomas Höhenleitner
 My emphasis is on replay of collected traces, I keep them in binary form and work with the binary representation (I almost never produce humanly readable (printed) files). The binary representation is easy to work with inside an IDE (currently Eclipse, but working on VSC version).
@@ -259,6 +300,5 @@ After you have collected your trace data from the target you have to specify the
 
 The tool will give you the statistics on these measurements, but can also use trace information to indicate what caused a deviation in time measurement (examples interrupt-x occurred, you waited on an external event, that didn't occur causing a timeout, ...)
 
-If you want you can contact me bero1 at telenet dot be. We can then arrange a call to talk directly.
 
 bero

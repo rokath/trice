@@ -1,11 +1,48 @@
-# Handoff v3 — Trice-VCD-Export und wiederverwendbare GTKWave-Ansichten
+# Optionale Erweiterung: VCD-Export und GTKWave-Ansichten
+
+**Stand:** 2027-01-01 · **Status:** Idee mit ausgearbeitetem Implementierungsentwurf, nichts implementiert.
+
+**Idee:** Benannte Werte aus Structured Logging, z. B. `{motor.rpm:%u}`, werden als Signale in eine VCD-Datei geschrieben und in GTKWave als Kurven angezeigt. `trice generate -gtkw` erzeugt dazu einmalig eine passende GTKWave-Ansicht aus `til.json`.
+
+**Nutzen:** Zeitverläufe vieler Werte wie auf einem Logikanalysator sehen, ohne eigene Skripte. GTKWave ist frei und auf allen drei Plattformen verfügbar.
+
+## Abhängigkeiten
+
+Braucht              | Warum
+-------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Structured Logging   | vorhanden; liefert die Signalnamen
+eine Ausgabe für VCD | entweder als Konverter über NDJSON (`tlog -logFormat json \| trice vcd`) oder über eine neue `tlog`-Ausgabe, siehe [CLI-Schnittstellen](optional-CLI-interfaces.md). Der Entwurf v3 setzt ein universelles `-out` voraus.
+GTKWave-Format       | `.gtkw` (GTKWave 3) jetzt; `.gwprj` (GTKWave 4) erst, wenn stabil
+
+## Ist-Zustand im Code
+
+- Kein VCD-Export, kein `trice generate -gtkw`.
+- Vorhanden: Structured Logging mit benannten Feldern, `-vis` für CSV/UDP, NDJSON-Ausgabe, `trice generate` als Einstieg für weitere Generatoren.
+
+## Offene Entscheidungen
+
+1. Konverter über NDJSON oder eigene `tlog`-Ausgabe. Der Konverter braucht kein neues Ausgabe-Framework; der Entwurf verlangt dagegen „keinen JSON-Zwischenschritt und keinen zweiten Decoder“.
+2. Live-VCD: Signale müssen im Header stehen, bevor Werte kommen. Reicht der Header aus `til.json`?
+3. `.gtkw` jetzt oder auf `.gwprj` warten.
+
+## Nächste Schritte
+
+1. Entscheidung 1 treffen; sie bestimmt, ob VCD vom Thema [CLI-Schnittstellen](optional-CLI-interfaces.md) abhängt.
+2. Schritt 14a aus dem Entwurf: Signalindex aus `til.json` mit Typvereinigung, mit Tests.
+3. Danach `trice generate -gtkw` (14b) und den VCD-Writer (14c).
+
+Anhänge: VCD/GTKWave-Entwurf v3 (November 2026) und Notiz zu `.gtkw`/`.gwprj` (Dezember 2026).
+
+---
+
+## Anhang: Handoff v3 — Trice-VCD-Export und wiederverwendbare GTKWave-Ansichten
 
 **Projekt:** https://github.com/rokath/trice  
 **Stand:** 15.11.2026  
 **Zielgruppe:** Codex / Implementierung im Trice-Repository  
 **Status:** Technischer Implementierungsauftrag, **keine Beschreibung bereits vorhandener CLI-Funktionen**.  
 
-## 0. Verbindliche Entscheidungen gegenüber v2
+### 0. Verbindliche Entscheidungen gegenüber v2
 
 1. **Keine Pflichtdatei `signals.yaml` und keine `-vcdConfig`-Option.** `til.json` enthält die strukturierten Signalnamen und deren Quelltypen. Diese Informationen genügen für die Signaldefinitionen.
 2. **Signalidentität ist ausschließlich der kanonische Structured-Logging-Feldname**, nicht die Trice-ID, der Tag, der C-Typ oder der Formatstring. Alle Records, die ein gleichnamiges Feld enthalten, aktualisieren **ein einziges** VCD-Signal — ausdrücklich auch bei unterschiedlichen IDs, Integerbreiten, Vorzeichen und Float-Typen.
@@ -20,9 +57,9 @@
 
 **Scopegrenze:** Dies ist **kein** Auftrag für ein vollständiges neues `-out`-Framework. Besteht im Arbeitsbranch ein universeller `-out`-Mechanismus, dort integrieren. Fehlt er, nur das zur VCD-Anbindung notwendige wiederverwendbare Routing schaffen; keine konkurrierende `-vcdOut`-Sonderlösung.
 
-## 1. Benutzerworkflow ohne `signals.yaml`
+### 1. Benutzerworkflow ohne `signals.yaml`
 
-### 1.1 GTKWave-Ansicht einmalig generieren
+#### 1.1 GTKWave-Ansicht einmalig generieren
 
 ```sh
 # NEUE vorgeschlagene Option; Dateipfad explizit.
@@ -35,7 +72,7 @@ trice generate -gtkw=generated/session.gtkw -til=til.json
 - Eine bereits bearbeitete `.gtkw` **nicht** ohne ausdrückliche Ersetzungsoption überschreiben. Gleicher Inhalt darf als „unchanged“ erkannt werden. Das konkrete Force-Flag an vorhandene CLI-Konventionen anpassen.
 - `generate` braucht **keine** aufgezeichnete Datei und **keine** Ziel-Zeitbasis. GTKWave selbst muss zur Generierung nicht installiert sein.
 
-### 1.2 Endliche Binärdatei nach VCD exportieren
+#### 1.2 Endliche Binärdatei nach VCD exportieren
 
 ```sh
 # NEUE vorgeschlagene -out/-vcdTickHz-Syntax; vorhandene -p/-args/-til nutzen.
@@ -61,7 +98,7 @@ gtkwave captures/evening.vcd generated/session.gtkw
 
 GTKWave-Versionen/Pfadauflösung mit einem echten Smoke-Test überprüfen; nicht ausschließlich aus dem Beispiel folgern, dass jede Viewer-Version denselben Aufruf gleich interpretiert.
 
-### 1.3 Fortlaufender VCD-Export
+#### 1.3 Fortlaufender VCD-Export
 
 ```sh
 trice log -p COM7 -til til.json \
@@ -70,7 +107,7 @@ trice log -p COM7 -til til.json \
 
 `log` schreibt den vollständigen VCD-Header **vor** den ersten Datensamples und danach laufend neue Wertänderungen. Der Dateimodus legt bei jedem Start einen neuen Stream an; **kein ungeprüftes Append** an eine ältere VCD-Datei.
 
-### 1.4 Pipe statt Datei
+#### 1.4 Pipe statt Datei
 
 ```sh
 # Endlicher Stream, beispielsweise für einen VCD-Consumer:
@@ -93,7 +130,7 @@ trice log -p COM7 -til til.json \
 - `shmidcat`/`-I` ist GTKWave-3.3-spezifisch. In der GTKWave-4-Entwicklung wurde dieser interaktive Modus entfernt; keine GTKWave-4-Live-Unterstützung behaupten.
 - Trice soll weder `gtkwave` noch `shmidcat` selbst starten. `-out` liefert Format + Ziel, nicht eine anwendungsspezifische Viewer-Verbindung.
 
-### 1.5 Optionale Tagfilter, **ohne** neue Konfigurationsdatei
+#### 1.5 Optionale Tagfilter, **ohne** neue Konfigurationsdatei
 
 Bestehende `trice log -pick`/`-ban`-Semantik möglichst für die VCD-Recordauswahl wiederverwenden:
 
@@ -106,7 +143,7 @@ trice log -p FILEBUFFER -args capture.bin -til til.json \
 
 Die hier gezeigte `-utag`/`-pick`-Verwendung ist in `log` grundsätzlich bereits bekannt; Codex muss ihre **Auswirkungen auf VCD-Headerschema und Sample-Auswahl** explizit festlegen und testen. Wenn die Ansichtsdatei ebenfalls nach Tags gefiltert werden soll, kann `generate` eine kompatible Auswahl anbieten (z. B. die dort neu registrierten `-pick`/`-ban`-Flags). **Keine neue YAML-Datei dafür fordern.** Standard: alle unterstützten Felder.
 
-## 2. Konkrete, heterogene Instrumentierung
+### 2. Konkrete, heterogene Instrumentierung
 
 Die nachstehenden Trice-Aufrufe stehen exemplarisch an **verschiedenen Programmstellen** und können mit völlig unterschiedlichen Frequenzen auftreten. `TRice` nutzt im Beispiel 32-Bit-Target-Timestamps; Trice-Bitbreiten werden wie in der echten API über `TRice8`, `TRice16`, `TRice32`, `TRice64` gewählt. Vor Benutzung der Demo müssen Bind/Insert und Firmware-Build wie gewohnt stattfinden.
 
@@ -172,7 +209,7 @@ Das sind **14** VCD-Signale, obwohl deutlich mehr Trice-Aufrufstellen existieren
 
 Der nullparametrige Boot-Record taucht **nicht** als eigenständiges Signal auf; sein Target-Zeitstempel darf dennoch den Zeitursprung bestimmen. Wer ein IRQ-Intervall sehen will, schreibt die oben gezeigten **expliziten benannten Zustandswerte**. Eine automatische Interpretation freier Texte wie `TIM2 enter`/`TIM2 exit` gehört **nicht** zum v3-MVP. Optional später Ereignismarker, ohne eine Pflicht-YAML einzuführen.
 
-## 3. Warum `til.json` als einzige Signaldefinition genügt
+### 3. Warum `til.json` als einzige Signaldefinition genügt
 
 Ein TIL-Eintrag enthält die `Type`- und `Strg`-Informationen. Beispiel **illustrativ** (IDs sind keine festen Produktiv-IDs):
 
@@ -194,7 +231,7 @@ Der vorhandene Structured-Template-Parser ermittelt daraus:
 
 Es ist **gewollt**, dass diese Aufrufstellen unterschiedliche IDs haben; für VCD ist die **Feldgleichheit** entscheidend.
 
-### 3.1 Kanonischer Feldname als Schlüssel
+#### 3.1 Kanonischer Feldname als Schlüssel
 
 - Signaltabelle: `map[canonicalFieldName]SignalDefinition` statt `map[TriceID]SignalDefinition`.
 - Jede TIL-ID kann **mehrere** benannte Felder aktualisieren; ein Feld kann von **beliebig vielen** IDs aktualisiert werden.
@@ -204,7 +241,7 @@ Es ist **gewollt**, dass diese Aufrufstellen unterschiedliche IDs haben; für VC
 - Wenn `til.json` historische Einträge enthält, dürfen auch diese beitragen. Ob der Anwender nur aktuelle Felder sehen möchte, ist eine **optionale Auswahlfunktion**, kein Grund für eine Pflichtkonfiguration.
 - **Typkonflikte nicht als Schemafehler behandeln.** Nur technisch nicht unterstützte Inhalte (etwa gemischte Strings/Numeric) bedürfen einer klar dokumentierten Auslassung oder Warnung.
 
-### 3.2 Gemeinsam verwendbare Definitionen
+#### 3.2 Gemeinsam verwendbare Definitionen
 
 Vor dem ersten VCD-Byte bzw. dem Generieren der `.gtkw` aus **demselben TIL-Snapshot** ermitteln:
 
@@ -216,7 +253,7 @@ Vor dem ersten VCD-Byte bzw. dem Generieren der `.gtkw` aus **demselben TIL-Snap
 
 Die Signaldefinitionen sind ein **Schema-Snapshot**. Bei einem live veränderten TIL-File dürfen nach dem `$enddefinitions`-Header keine neuen Signale mitten in einen bestehenden Stream eingeführt werden. Änderungen verlangen eine neue VCD-Aufzeichnung; vorhandene Signale können weiter aktualisiert werden, sofern die Dekodierung zum Snapshot passt.
 
-## 4. Typvereinheitlichung und VCD-Format
+### 4. Typvereinheitlichung und VCD-Format
 
 VCD deklariert den Signaltyp **vor** den Samples. Deshalb muss die Typvereinigung aus **allen zu einem Namen gehörenden TIL-Quellschemas** erfolgen, nicht erst anhand des ersten eingehenden Werts.
 
@@ -233,7 +270,7 @@ VCD deklariert den Signaltyp **vor** den Samples. Deshalb muss die Typvereinigun
 
 **Vorzeichen bei gemischten Integer-Vektoren:** VCD-Vektoren sind zunächst Bitfolgen. GTKWave interpretiert deren Anzeige je nach gewähltem Zahlenformat. Bei Mischung großer unsigned und negativer signed Werte ist eine **einzige** perfekte Dezimal-Interpretation nicht immer möglich. Im MVP Bitwerte verlustfrei erhalten und die Darstellungsentscheidung bzw. Einschränkung dokumentieren; **nicht** wegen gemischter Vorzeichen abbrechen. Optional später eine alternative numerische `real`-Darstellung oder explizite Anzeigeoption.
 
-### 4.1 Konkreter `x`-Dump
+#### 4.1 Konkreter `x`-Dump
 
 Für drei Records mit `x=42` (uint8), `x=-17` (int32) und `x=3.14159` (float) und Target-Zeiten 100/120/150 µs ist **ein** Signal `x` als `real` zu deklarieren:
 
@@ -257,7 +294,7 @@ r3.14159 !
 
 `!` ist ein **VCD-Symbol**, keine Trice-ID. VCD-Kommentare und Datumsangaben dürfen die Reproduzierbarkeit nicht durch aktuelle Hostzeit zerstören. Das Beispiel ist **ein reduzierter Ein-Signal-Dump**, nicht das 14-Signal-Gesamtergebnis.
 
-### 4.2 Änderungen und Initialzustände
+#### 4.2 Änderungen und Initialzustände
 
 - Gleicher Name, egal von welcher ID → Wertänderung desselben Signals.
 - Mehrere Felder in einem Trice-Record → mehrere Updates mit **demselben** Timestamp.
@@ -267,7 +304,7 @@ r3.14159 !
 - Float-Werte so formatieren, dass Präzision erhalten bleibt; `NaN`/`Inf` gesondert und VCD-konform behandeln, keinesfalls stillschweigend als 0 darstellen.
 - TIL-Parser und Decoder liefern den ursprünglichen Datentyp; **nicht** aus fertigen Logtexten/JSON Strings zurückinterpretieren.
 
-## 5. Zeitbasis: bewusst ohne YAML, aber nicht erraten
+### 5. Zeitbasis: bewusst ohne YAML, aber nicht erraten
 
 Trice überträgt 0-/16-/32-Bit-Target-Stamps je nach Makro/Setup; die **Ticks pro Sekunde** sind targetabhängig. `til.json` beschreibt keine universelle Echtzeitfrequenz.
 
@@ -288,7 +325,7 @@ Minimaler VCD-Schalterentwurf:
 
 Die Konfiguration von Tickrate und ggf. zukünftiger Counter-Transformation gehört **zur Log/Out-CLI oder zum bereits bestehenden Stamp-Expressions-Mechanismus**, nicht in eine erzwungene zusätzliche Datei.
 
-## 6. `trice generate -gtkw`: dauerhafte Ansicht
+### 6. `trice generate -gtkw`: dauerhafte Ansicht
 
 Aus dem TIL-Snapshot resultiert beispielsweise:
 
@@ -320,7 +357,7 @@ trice.x
 - Vorhandene manuell bearbeitete Ansicht nicht ungefragt überschreiben. `trice log` ändert die Ansicht **nie**.
 - Später möglich: GTKWave 4 verwendet perspektivisch das JSON-basierte `.gwprj`-Projektformat, `.gtkw` ist dort nur noch Import. **Kein `.gwprj`-Generator im v3-MVP.** Quelle: https://github.com/gtkwave/gtkwave/issues/525
 
-## 7. `trice log -out vcd:<ziel>`: derselbe Writer für Datei und Stream
+### 7. `trice log -out vcd:<ziel>`: derselbe Writer für Datei und Stream
 
 Die Ausgabe ist eine **zustandsbehaftete** Senke auf den vorhandenen **typisierten ApplicationRecords**, nicht auf Textausgabe oder `-vis`-`printf`-Ergebnissen.
 
@@ -335,7 +372,7 @@ Die Ausgabe ist eine **zustandsbehaftete** Senke auf den vorhandenen **typisiert
 9. Große Aufzeichnungen streamingfähig verarbeiten, mit Speicherverbrauch proportional zur Zahl der Signale, **nicht** zur Gesamtlänge des Captures.
 10. Die universelle `-out`-Planung berücksichtigen, aber weder eine viewer-spezifische GTKWave-Senke noch eine zweite Dekodierpipeline erschaffen.
 
-## 8. Umgang mit Tags und optionalen Auswahlen
+### 8. Umgang mit Tags und optionalen Auswahlen
 
 **Tags helfen beim Selektieren, ersetzen aber keine Signal-IDs/-Namen.** Aktuelles Trice-Verhalten beachten: Vorangestellte Tags aus `Strg` wie `wrn:`/`info:` werden hostseitig klassifiziert; benutzerdefinierte Taggruppen werden über `-utag` registriert.
 
@@ -346,7 +383,7 @@ Die Ausgabe ist eine **zustandsbehaftete** Senke auf den vorhandenen **typisiert
 - Ein getrenntes Einmalwerkzeug zur Signalauflistung ist denkbar (z. B. `trice generate -listSignals`), aber **keine notwendige Vorbedingung** für den Export und kein zusätzliches Pflichtformat.
 - Bestehendes `generated/trice-fields.txt` zählt aktuelle Source-Sites, aber bildet **nicht** zwingend die gesamte historische Signalmenge des `til.json` ab. Es ist daher **kein** Pflichtinput für diesen Export.
 
-## 9. Hardwarefreie Demo: `examples/VCD/`
+### 9. Hardwarefreie Demo: `examples/VCD/`
 
 ```text
 examples/VCD/
@@ -386,9 +423,9 @@ trice log -p FILEBUFFER -args capture.bin -til til.json \
 gtkwave generated/session.vcd generated/session.gtkw
 ```
 
-## 10. Abnahmetests
+### 10. Abnahmetests
 
-### 10.1 Schema und Typmischung
+#### 10.1 Schema und Typmischung
 
 - Gleicher Feldname in verschiedenen TIL-IDs → **genau eine** `$var`-Deklaration und ein GTKWave-Signal.
 - `x` aus `uint8`, `int32`, `float32` → VCD-`real` und die Werte `42`, `-17`, `3.14159` in zeitlicher Reihenfolge. **Kein Fehler wegen unterschiedlicher IDs oder Typen**.
@@ -399,7 +436,7 @@ gtkwave generated/session.vcd generated/session.gtkw
 - Keine Signalkonfiguration nötig. TIL mit ausschließlich unbenannten Records liefert einen klar diagnostizierten leeren/nicht nutzbaren VCD-Signalbestand, aber nicht den Vorschlag, man solle eine YAML-Datei schreiben.
 - Kollisionen bei Normalisierung von Feldnamen/Hierarchien ohne Datenverlust behandeln; Namensgleichheit der tatsächlichen kanonischen Felder ist hingegen **gewollt**.
 
-### 10.2 GTKWave-Ansicht
+#### 10.2 GTKWave-Ansicht
 
 - `generate -gtkw` erzeugt ohne Capture-Datei nur `.gtkw`, **keine** VCD.
 - `generate` erzeugt alle 14 Beispielsignale in stabiler Reihenfolge; `x` nur einmal, unabhängig von ID-Historie.
@@ -407,7 +444,7 @@ gtkwave generated/session.vcd generated/session.gtkw
 - Vorhandene `.gtkw` nicht ohne ausdrückliches Opt-in überschreiben. Änderungen an `til.json`/Auswahl erfordern bewusstes Neugenerieren.
 - Ein echter GTKWave-3.3-Smoke-Test öffnet beide Dateien, **wenn** GTKWave verfügbar ist; andernfalls Dateisyntax unabhängig prüfen und fehlenden Smoke-Test benennen.
 
-### 10.3 VCD-Datei, Streams und Zeit
+#### 10.3 VCD-Datei, Streams und Zeit
 
 - Endliche `FILEBUFFER`-Eingabe erzeugt bei EOF ein gültiges VCD mit allen erwarteten Signalen.
 - Fortlaufende Quelle schreibt Header **sofort**, danach Updates regelmäßig und **vor** EOF sichtbar.
@@ -418,14 +455,14 @@ gtkwave generated/session.vcd generated/session.gtkw
 - Beim Pipe-Modus **nicht** erst zum Schluss alles ausgeben; FIFO/Slow-Consumer-Test.
 - Großer Capture: Speicherkosten hauptsächlich nach Signalanzahl, nicht Recordzahl; CPU-Aufwand linear in Events.
 
-### 10.4 Regression und CLI
+#### 10.4 Regression und CLI
 
 - Bestehende `trice log`, `trice generate`, `bind`, `insert`, `clean`, Structured Logging, `-vis`, NDJSON/KV und normale Textausgabe unverändert funktional.
 - Universeller `-out`-Plan respektiert; keine zusätzliche `-vcdOut`-CLI, keine Pflichtdatei `signals.yaml`, kein `-vcdConfig`.
 - Anderen `generate`-Modi (`-logC`, `-abc`, `-onelineJSON`, `-bindReport`, `-colors`) nicht beschädigen; Modusexklusivität sauber definieren.
 - C-/Go-Tests, Pipeline-Tests, unabhängiger VCD-Parser und (wenn vorhanden) GTKWave-Smoke-Test durchführen; tatsächlich ausgeführte Prüfungen im Abschlussbericht nennen.
 
-## 11. Implementierungsorientierung und vorhandene Referenzen
+### 11. Implementierungsorientierung und vorhandene Referenzen
 
 Prüfen und möglichst **wiederverwenden**:
 
@@ -442,7 +479,7 @@ Prüfen und möglichst **wiederverwenden**:
 
 **Erforderliche Dokumentation:** `trice help -generate` für `-gtkw`; `trice help -log` für `-out vcd:...`, `-vcdTickHz` und `stdout`; [`docs/rm/generate.md`](https://github.com/rokath/trice/blob/main/docs/rm/generate.md), [`docs/rm/visualization.md`](https://github.com/rokath/trice/blob/main/docs/rm/visualization.md) und `examples/VCD/README.md` mit gemischten Quelltypen und ausdrücklich **ohne** `signals.yaml`.
 
-## 12. Nicht Teil von v3
+### 12. Nicht Teil von v3
 
 - `signals.yaml` oder sonstige Pflicht-Konfigurationsdateien, `-vcdConfig`, `trice generate -vcd` aus Binärlogs.
 - Automatische `.gtkw`-Neuerzeugung bei jedem `trice log`.
@@ -452,8 +489,33 @@ Prüfen und möglichst **wiederverwenden**:
 - Freitext-basiertes automatisches Enter/Exit-Pairing oder implizite semantische Zuordnung verschiedener Feldnamen.
 - Generelle Neugestaltung aller Trice-Port-/TCP-/Control-CLI-Optionen.
 
-## 13. Definition of Done
+### 13. Definition of Done
 
 **Ohne `signals.yaml`** kann ein Nutzer einmalig mittels `trice generate -gtkw` aus `til.json` eine GTKWave-Ansicht erstellen und anschließend **beliebig viele** endliche oder laufende Trice-Binärströme über den universellen `trice log -out vcd:<Datei|->` in eine passende VCD-Datei oder Pipe ausgeben. **Alle gleichnamigen Structured-Logging-Felder aktualisieren dasselbe Signal**, auch wenn Trice-ID, Tag, Bitbreite, Vorzeichen oder Integer-/Float-Typ unterschiedlich sind. Der Nutzer erhält echte VCD-Werte, passende GTKWave-Signalnamen und korrekte Target-Zeiten, ohne die Firmware speziell für VCD ändern oder Konfigurationslisten pflegen zu müssen.
 
 **Codex-Auftrag:** Zuerst vorhandene CLI-/`-out`-Planung und Decoder-Hooks prüfen; dann gemeinsamen TIL-Signalindex und Typvereinheitlichung implementieren; danach `generate -gtkw`, zustandsbehafteten VCD-Writer, `log -out` für Datei/`stdout`, Zeitabbildung, heterogene PC-Demo sowie Abnahme-/Regressionstests. Abschlussbericht mit Änderungen, Testkommandos, tatsächlich geprüfter GTKWave-Version und bekannten Einschränkungen liefern.
+
+---
+
+## Anhang: Handoff: Trice und GTKWave
+
+Stand: 11. Dezember 2026
+
+### Ausgangspunkt
+
+Diskutiert wurden die künftige GTKWave-Anbindung von [Trice](https://github.com/rokath/trice) und der Wechsel von `.gtkw` auf `.gwprj`.
+
+### GTKWave und Trice: technischer Kontext
+
+- GTKWave liest unter anderem VCD und FST. VCD ist textbasiert und unkompliziert aus Trice zu erzeugen; FST ist kompakter und für große Datenmengen günstiger. `vcd2fst` ermöglicht eine spätere Umwandlung.
+- `.gtkw` ist die GTKWave-3-Ansichtskonfiguration (Signalauswahl, Reihenfolge, Darstellung), **nicht** das Waveform-Datenformat.
+- Trice `til.json` kann historisch gewachsene, heute obsolete IDs enthalten; neue IDs können hinzukommen. Deshalb sollte eine Benutzeransicht nicht bei jeder Änderung von `til.json` blind neu geschrieben werden.
+- Vorgeschlagene Trennung: `trice generate` erzeugt optional eine überschreibbare Standardansicht, eine benutzerbearbeitete Ansicht bleibt unangetastet. Stabile Signalnamen sind wichtiger als stabile Trice-IDs.
+- Bei VCD-Liveausgabe müssen Signale im Header deklariert werden, bevor ihre Werte eintreffen. Das ist bei erst später entdeckten Signalen ein eigenes Designproblem.
+- GTKWave 4 plant `.gwprj` als JSON-basiertes Nachfolgeformat. Zum zuletzt geprüften Stand war GTKWave 4 noch `4.0.0-prealpha` und eine stabile, implementierte `.gwprj`-Spezifikation nicht nachgewiesen. Ein verbindlicher Release-Termin ist nicht bekannt. Wenn keine Eile besteht, kann Trice das endgültige Format abwarten; `.gtkw` erhält Kompatibilität mit GTKWave 3.
+- Wichtige Referenz: https://github.com/gtkwave/gtkwave/issues/209 (RFC zum neuen Savefile-Format).
+
+### Relevante Links
+
+- GTKWave: https://github.com/gtkwave/gtkwave
+- GTKWave Savefile-RFC: https://github.com/gtkwave/gtkwave/issues/209
