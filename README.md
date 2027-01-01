@@ -42,7 +42,7 @@ Before upgrading a 1.x project, read the [migration guide](docs/rm/id_management
 </details>
 <br>
 
-[Project statistics](https://rokath.github.io/trice/stats/)
+[Project statistics](https://rokath.github.io/trice/stats/) · [Code signing policy](CODE_SIGNING_POLICY.md)
 
 If Trice helps your work, [support the project](docs/rm/project_resources.md#support-and-sponsoring).
 
